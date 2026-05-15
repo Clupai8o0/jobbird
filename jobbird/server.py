@@ -13,6 +13,7 @@ import asyncio
 import re
 import subprocess
 import sys
+import uuid
 from datetime import date, datetime, timezone
 from typing import Any
 
@@ -21,6 +22,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from jobbird import store, tracker
+from jobbird.chat import ChatSession, ToolRegistry, call_claude
 from jobbird.config import get_settings
 from jobbird.models import (
     Application,
@@ -46,6 +48,9 @@ app.add_middleware(
 )
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# In-memory session store for chat (cleared when server restarts)
+chat_sessions: dict[str, ChatSession] = {}
 
 
 # ---------------------------------------------------------------------------
@@ -546,6 +551,75 @@ def tracker_delete(app_id: str) -> dict[str, Any]:
 def tracker_integrity() -> dict[str, int]:
     """Dedup, normalize statuses, drop unrepairable records — career-ops' integrity pass."""
     return tracker.integrity_check()
+
+
+# ---------------------------------------------------------------------------
+# Chat endpoint
+# ---------------------------------------------------------------------------
+
+@app.post("/api/chat")
+async def chat_endpoint(body: dict[str, Any]) -> dict[str, Any]:
+    """
+    Handle chat requests from frontend.
+
+    Request body:
+    {
+        "message": "user question",
+        "session_id": "optional-session-id"
+    }
+
+    Response:
+    {
+        "response": "Claude's answer",
+        "session_id": "session-id",
+        "tool_calls_used": 2,
+        "tool_calls_remaining": 28
+    }
+    """
+    message = body.get("message")
+    session_id = body.get("session_id")
+
+    if not message:
+        raise HTTPException(status_code=400, detail="message is required")
+
+    # Get or create session
+    if not session_id:
+        session_id = str(uuid.uuid4())
+
+    if session_id not in chat_sessions:
+        chat_sessions[session_id] = ChatSession(session_id=session_id)
+
+    session = chat_sessions[session_id]
+
+    # Create tool registry and call Claude
+    registry = ToolRegistry()
+    settings = get_settings()
+
+    try:
+        response_text = await call_claude(
+            session=session,
+            user_message=message,
+            registry=registry,
+            settings=settings,
+        )
+
+        return {
+            "response": response_text,
+            "session_id": session_id,
+            "tool_calls_used": session.tool_call_count,
+            "tool_calls_remaining": 30 - session.tool_call_count,
+        }
+
+    except ValueError as e:
+        if "Rate limit exceeded" in str(e):
+            raise HTTPException(status_code=429, detail="Rate limit exceeded")
+        raise HTTPException(status_code=400, detail=str(e))
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Internal server error: {str(e)}"
+        )
 
 
 # ---------------------------------------------------------------------------
