@@ -2,6 +2,8 @@ from datetime import datetime
 from typing import Optional, Callable, Any
 from pydantic import BaseModel
 import httpx
+import json
+from anthropic import Anthropic
 from jobbird.config import Settings
 
 
@@ -175,12 +177,10 @@ class ToolRegistry:
         """Return tool definitions in Claude API format."""
         return [
             {
-                "type": "function",
-                "function": {
-                    "name": tool.name,
-                    "description": tool.description,
-                    "parameters": tool.input_schema,
-                }
+                "type": "custom",
+                "name": tool.name,
+                "description": tool.description,
+                "input_schema": tool.input_schema,
             }
             for tool in self.tools.values()
         ]
@@ -293,3 +293,117 @@ async def execute_tool(
 
     else:
         raise ValueError(f"Unknown tool: {tool_name}")
+
+
+async def call_claude(
+    session: ChatSession,
+    user_message: str,
+    registry: ToolRegistry,
+    settings: Settings
+) -> str:
+    """
+    Send a user message to Claude, handle tool calling loop, return response.
+
+    Implements the tool-calling loop:
+    1. Add user message to session
+    2. Send to Claude with tool definitions
+    3. If Claude calls a tool:
+       - Execute the tool
+       - Send results back to Claude
+       - Go back to step 2
+    4. If Claude stops with text (not tools):
+       - Extract final response
+       - Add to session
+       - Return to caller
+    """
+
+    if not settings.anthropic_api_key:
+        raise ValueError("ANTHROPIC_API_KEY not set in environment")
+
+    # Add user message to session
+    session.add_message("user", user_message)
+
+    # Initialize Anthropic client
+    client = Anthropic(api_key=settings.anthropic_api_key)
+
+    # Get messages in Claude format
+    messages = session.get_messages_for_claude()
+
+    # Get tool definitions
+    tools = registry.get_definitions()
+
+    # Call Claude with tools
+    response = client.messages.create(
+        model=settings.claude_model,
+        max_tokens=2048,
+        tools=tools,
+        messages=messages,
+    )
+
+    # Handle tool calling loop
+    while response.stop_reason == "tool_use":
+        # Extract tool use blocks from response.content
+        tool_use_blocks = [block for block in response.content if block.type == "tool_use"]
+
+        # Add assistant response to session as JSON representation
+        assistant_content_for_session = json.dumps([{
+            "type": block.type,
+            "id": getattr(block, "id", None),
+            "name": getattr(block, "name", None),
+            "input": getattr(block, "input", None),
+        } if block.type == "tool_use" else {"type": "text", "text": block.text}
+            for block in response.content], default=str)
+        session.add_message("assistant", assistant_content_for_session)
+
+        # Execute each tool call and collect results
+        tool_results = []
+        for tool_use in tool_use_blocks:
+            tool_name = tool_use.name
+            tool_args = tool_use.input
+
+            try:
+                # Check rate limit before executing
+                if not session.increment_tool_calls(1):
+                    result_text = "Rate limit exceeded: 30 tool calls per session. Please refresh the page to continue."
+                    tool_results.append({
+                        "type": "tool_result",
+                        "tool_use_id": tool_use.id,
+                        "content": result_text,
+                    })
+                    continue
+
+                # Execute the tool
+                result = await execute_tool(tool_name, tool_args, settings)
+                result_text = json.dumps(result)
+
+            except Exception as e:
+                result_text = f"Error executing {tool_name}: {str(e)}"
+
+            tool_results.append({
+                "type": "tool_result",
+                "tool_use_id": tool_use.id,
+                "content": result_text,
+            })
+
+        # Add tool results to messages (as user message with tool results)
+        session.add_message("user", json.dumps(tool_results))
+
+        # Call Claude again with tool results
+        messages = session.get_messages_for_claude()
+        response = client.messages.create(
+            model=settings.claude_model,
+            max_tokens=2048,
+            tools=tools,
+            messages=messages,
+        )
+
+    # Extract final text response
+    final_text = ""
+    for block in response.content:
+        if hasattr(block, "text"):
+            final_text += block.text
+
+    # Add assistant final response to session
+    session.add_message("assistant", final_text)
+
+    return final_text

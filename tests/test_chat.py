@@ -1,7 +1,9 @@
 import pytest
+import os
+import json
 from datetime import datetime
 from unittest.mock import patch, MagicMock, AsyncMock
-from jobbird.chat import ChatSession, Message, ToolRegistry, ToolDefinition, execute_tool
+from jobbird.chat import ChatSession, Message, ToolRegistry, ToolDefinition, execute_tool, call_claude
 from jobbird.config import Settings
 
 
@@ -57,7 +59,7 @@ def test_tool_registry_get_definitions():
     definitions = registry.get_definitions()
 
     assert len(definitions) == 8
-    tool_names = [t["function"]["name"] for t in definitions]
+    tool_names = [t["name"] for t in definitions]
     assert "query_briefs" in tool_names
     assert "query_tracker" in tool_names
     assert "update_application" in tool_names
@@ -70,12 +72,10 @@ def test_tool_definition_structure():
 
     for tool_def in definitions:
         assert "type" in tool_def
-        assert tool_def["type"] == "function"
-        assert "function" in tool_def
-        func = tool_def["function"]
-        assert "name" in func
-        assert "description" in func
-        assert "parameters" in func
+        assert tool_def["type"] == "custom"
+        assert "name" in tool_def
+        assert "description" in tool_def
+        assert "input_schema" in tool_def
 
 
 @pytest.mark.asyncio
@@ -142,3 +142,73 @@ def test_execute_tool_invalid_tool_raises_error():
             asyncio.run(execute_tool("unknown_tool", {}, settings))
         except ValueError as e:
             raise
+
+
+@pytest.mark.asyncio
+async def test_call_claude_with_no_tools():
+    """call_claude returns response when Claude makes no tool calls."""
+    settings = Settings()
+    # Skip if ANTHROPIC_API_KEY not set
+    if not settings.anthropic_api_key:
+        pytest.skip("ANTHROPIC_API_KEY not set")
+
+    session = ChatSession("test-123")
+    registry = ToolRegistry()
+
+    # This will make a real API call to Claude
+    response = await call_claude(
+        session=session,
+        user_message="Say hello in one sentence",
+        registry=registry,
+        settings=settings
+    )
+
+    assert isinstance(response, str)
+    assert len(response) > 0
+    assert "hello" in response.lower() or "hi" in response.lower()
+
+
+@pytest.mark.asyncio
+async def test_call_claude_adds_messages_to_session():
+    """call_claude adds user and assistant messages to session."""
+    settings = Settings()
+    if not settings.anthropic_api_key:
+        pytest.skip("ANTHROPIC_API_KEY not set")
+
+    session = ChatSession("test-123")
+    registry = ToolRegistry()
+
+    initial_count = len(session.messages)
+
+    await call_claude(
+        session=session,
+        user_message="hello",
+        registry=registry,
+        settings=settings
+    )
+
+    # Should have added user message + assistant response
+    assert len(session.messages) > initial_count
+    assert session.messages[0].role == "user"
+    assert session.messages[0].content == "hello"
+    # At least one assistant message
+    assert any(msg.role == "assistant" for msg in session.messages)
+
+
+@pytest.mark.asyncio
+async def test_call_claude_raises_without_api_key(monkeypatch):
+    """call_claude raises ValueError if ANTHROPIC_API_KEY not set."""
+    # Create a settings object with no API key
+    settings = Settings()
+    settings.anthropic_api_key = None
+
+    session = ChatSession("test-123")
+    registry = ToolRegistry()
+
+    with pytest.raises(ValueError, match="ANTHROPIC_API_KEY"):
+        await call_claude(
+            session=session,
+            user_message="hello",
+            registry=registry,
+            settings=settings
+        )
