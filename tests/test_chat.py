@@ -1,6 +1,6 @@
 import pytest
 from datetime import datetime
-from jobbird.chat import ChatSession, Message
+from jobbird.chat import ChatSession, Message, ToolRegistry, ToolDefinition
 
 
 def test_chat_session_creation():
@@ -47,3 +47,30 @@ def test_increment_tool_calls_partial_batch():
     assert session.tool_call_count == 29
     result = session.increment_tool_calls(1)
     assert result is False
+
+
+def test_tool_registry_get_definitions():
+    """ToolRegistry returns valid tool definitions for Claude API."""
+    registry = ToolRegistry()
+    definitions = registry.get_definitions()
+
+    assert len(definitions) == 8
+    tool_names = [t["function"]["name"] for t in definitions]
+    assert "query_briefs" in tool_names
+    assert "query_tracker" in tool_names
+    assert "update_application" in tool_names
+
+
+def test_tool_definition_structure():
+    """Each tool definition has required fields for Claude."""
+    registry = ToolRegistry()
+    definitions = registry.get_definitions()
+
+    for tool_def in definitions:
+        assert "type" in tool_def
+        assert tool_def["type"] == "function"
+        assert "function" in tool_def
+        func = tool_def["function"]
+        assert "name" in func
+        assert "description" in func
+        assert "parameters" in func
