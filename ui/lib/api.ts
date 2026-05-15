@@ -26,6 +26,27 @@ import type {
 
 const BASE = '/api'
 
+// ─── Chat API ────────────────────────────────────────────────────────────────
+
+export interface ChatRequest {
+  message: string
+  session_id?: string
+}
+
+export interface ChatResponse {
+  response: string
+  session_id: string
+  tool_calls_used: number
+  tool_calls_remaining: number
+}
+
+export async function sendChatMessage(req: ChatRequest): Promise<ChatResponse> {
+  return fetchJSON<ChatResponse>('/chat', {
+    method: 'POST',
+    body: JSON.stringify(req),
+  })
+}
+
 async function fetchJSON<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     headers: { 'Content-Type': 'application/json' },
