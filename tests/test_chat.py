@@ -1,6 +1,8 @@
 import pytest
 from datetime import datetime
-from jobbird.chat import ChatSession, Message, ToolRegistry, ToolDefinition
+from unittest.mock import patch, MagicMock, AsyncMock
+from jobbird.chat import ChatSession, Message, ToolRegistry, ToolDefinition, execute_tool
+from jobbird.config import Settings
 
 
 def test_chat_session_creation():
@@ -74,3 +76,69 @@ def test_tool_definition_structure():
         assert "name" in func
         assert "description" in func
         assert "parameters" in func
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_query_briefs_calls_api():
+    """execute_tool calls the briefs API endpoint."""
+    settings = Settings()
+
+    # Mock httpx to intercept API calls
+    mock_response = MagicMock()
+    mock_response.json.return_value = [
+        {"id": "1", "company": "Seek", "title": "SWE Grad", "role_type": "grad"}
+    ]
+
+    with patch("jobbird.chat.httpx.AsyncClient") as mock_client_class:
+        mock_client = AsyncMock()
+        mock_client_class.return_value.__aenter__.return_value = mock_client
+        mock_client.get.return_value = mock_response
+
+        result = await execute_tool(
+            "query_briefs",
+            {"role_type": "grad", "limit": 10},
+            settings
+        )
+
+        assert isinstance(result, list)
+        assert len(result) > 0
+        assert result[0]["company"] == "Seek"
+
+
+@pytest.mark.asyncio
+async def test_execute_tool_query_tracker_calls_api():
+    """execute_tool calls the tracker API endpoint."""
+    settings = Settings()
+
+    mock_response = MagicMock()
+    mock_response.json.return_value = [
+        {"id": "abc123", "company": "Google", "status": "applied"}
+    ]
+
+    with patch("jobbird.chat.httpx.AsyncClient") as mock_client_class:
+        mock_client = AsyncMock()
+        mock_client_class.return_value.__aenter__.return_value = mock_client
+        mock_client.get.return_value = mock_response
+
+        result = await execute_tool(
+            "query_tracker",
+            {"status": "applied"},
+            settings
+        )
+
+        assert isinstance(result, list)
+        assert len(result) > 0
+        assert result[0]["status"] == "applied"
+
+
+def test_execute_tool_invalid_tool_raises_error():
+    """execute_tool raises ValueError for unknown tool."""
+    settings = Settings()
+
+    with pytest.raises(ValueError, match="Unknown tool"):
+        # Note: This is synchronous since it raises before making async calls
+        try:
+            import asyncio
+            asyncio.run(execute_tool("unknown_tool", {}, settings))
+        except ValueError as e:
+            raise

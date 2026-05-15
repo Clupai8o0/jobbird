@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Optional, Callable, Any
 from pydantic import BaseModel
+import httpx
+from jobbird.config import Settings
 
 
 class Message(BaseModel):
@@ -186,3 +188,108 @@ class ToolRegistry:
     def get_tool(self, name: str) -> Optional[ToolDefinition]:
         """Retrieve a tool definition by name."""
         return self.tools.get(name)
+
+
+async def execute_tool(
+    tool_name: str,
+    args: dict,
+    settings: Settings
+) -> Any:
+    """
+    Execute a tool by calling the corresponding API endpoint.
+    Returns the result from the API.
+    """
+
+    if tool_name == "query_briefs":
+        # Call GET /api/briefs with filters
+        params = {k: v for k, v in args.items() if v is not None}
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "http://localhost:8001/api/briefs",
+                params=params
+            )
+            response.raise_for_status()
+            return response.json()
+
+    elif tool_name == "query_tracker":
+        params = {k: v for k, v in args.items() if v is not None}
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "http://localhost:8001/api/tracker",
+                params=params
+            )
+            response.raise_for_status()
+            return response.json()
+
+    elif tool_name == "get_brief_summary":
+        date = args.get("date", "")
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "http://localhost:8001/api/briefs/summary",
+                params={"date": date} if date else {}
+            )
+            response.raise_for_status()
+            return response.json()
+
+    elif tool_name == "get_application_details":
+        app_id = args.get("application_id")
+        if not app_id:
+            raise ValueError("application_id is required")
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                f"http://localhost:8001/api/tracker/{app_id}"
+            )
+            response.raise_for_status()
+            return response.json()
+
+    elif tool_name == "update_application":
+        app_id = args.get("application_id")
+        if not app_id:
+            raise ValueError("application_id is required")
+
+        payload = {}
+        if "status" in args:
+            payload["status"] = args["status"]
+        if "notes" in args:
+            payload["notes"] = args["notes"]
+
+        async with httpx.AsyncClient() as client:
+            response = await client.patch(
+                f"http://localhost:8001/api/tracker/{app_id}",
+                json=payload
+            )
+            response.raise_for_status()
+            return response.json()
+
+    elif tool_name == "delete_application":
+        app_id = args.get("application_id")
+        if not app_id:
+            raise ValueError("application_id is required")
+
+        async with httpx.AsyncClient() as client:
+            response = await client.delete(
+                f"http://localhost:8001/api/tracker/{app_id}"
+            )
+            response.raise_for_status()
+            return {"status": "deleted", "id": app_id}
+
+    elif tool_name == "get_config":
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "http://localhost:8001/api/config"
+            )
+            response.raise_for_status()
+            return response.json()
+
+    elif tool_name == "get_pipeline_stats":
+        params = {k: v for k, v in args.items() if v is not None}
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "http://localhost:8001/api/tracker/stats",
+                params=params
+            )
+            response.raise_for_status()
+            return response.json()
+
+    else:
+        raise ValueError(f"Unknown tool: {tool_name}")
