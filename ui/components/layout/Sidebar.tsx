@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   BarChart2,
   Play,
+  MessageSquare,
 } from 'lucide-react'
 import { getHealth } from '@/lib/api'
 import { SIDEBAR_WIDTH } from '@/lib/constants'
@@ -25,6 +26,7 @@ const navItems = [
   { href: '/parameters', label: 'Parameters', icon: SlidersHorizontal },
   { href: '/history', label: 'History', icon: BarChart2 },
   { href: '/run', label: 'Run', icon: Play },
+  { href: '/chat', label: 'Chat', icon: MessageSquare },
 ]
 
 export default function Sidebar() {
