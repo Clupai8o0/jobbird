@@ -11,3 +11,7 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+node_modules/
+ui/node_modules/
+.next/
+ui/.next/
