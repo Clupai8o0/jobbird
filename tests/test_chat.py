@@ -66,13 +66,11 @@ def test_tool_registry_get_definitions():
 
 
 def test_tool_definition_structure():
-    """Each tool definition has required fields for Claude."""
+    """Each tool definition exposes the generic shape that llm.py adapts per provider."""
     registry = ToolRegistry()
     definitions = registry.get_definitions()
 
     for tool_def in definitions:
-        assert "type" in tool_def
-        assert tool_def["type"] == "custom"
         assert "name" in tool_def
         assert "description" in tool_def
         assert "input_schema" in tool_def
@@ -197,18 +195,25 @@ async def test_call_claude_adds_messages_to_session():
 
 @pytest.mark.asyncio
 async def test_call_claude_raises_without_api_key(monkeypatch):
-    """call_claude raises ValueError if ANTHROPIC_API_KEY not set."""
-    # Create a settings object with no API key
+    """call_claude raises ValueError when the active provider has no credentials."""
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     settings = Settings()
     settings.anthropic_api_key = None
 
     session = ChatSession("test-123")
     registry = ToolRegistry()
 
-    with pytest.raises(ValueError, match="ANTHROPIC_API_KEY"):
+    # Force the resolver to consult a fresh RuntimeConfig with empty credentials
+    # rather than the user's persisted runtime_config.json.
+    from jobbird.runtime_config import RuntimeConfig
+
+    with pytest.raises(ValueError, match="not configured"):
         await call_claude(
             session=session,
             user_message="hello",
             registry=registry,
-            settings=settings
+            settings=settings,
+            config=RuntimeConfig(),
         )

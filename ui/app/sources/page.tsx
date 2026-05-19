@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Globe,
   GraduationCap,
@@ -12,9 +12,14 @@ import {
   Sparkles,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { getSources, updateSources } from '@/lib/api'
+import {
+  getSourceOptions,
+  getSources,
+  updateSourceOptions,
+  updateSources,
+} from '@/lib/api'
 import { useApiData } from '@/lib/hooks'
-import type { Sources } from '@/lib/types'
+import type { DeakinTalentOptions, SourceOptions, Sources } from '@/lib/types'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import ToggleSwitch from '@/components/ui/ToggleSwitch'
 import Toast from '@/components/ui/Toast'
@@ -46,7 +51,8 @@ const SOURCE_DEFS: SourceDef[] = [
   {
     key: 'deakin_talent',
     name: 'Deakin Talent',
-    description: 'Scrapes jobs from Deakin University Talent platform for students and graduates.',
+    description:
+      'Scrapes the DeakinTalent portal across multiple categories (Jobs, Internships, and the planned Student Jobs section).',
     type: 'Jobs',
     icon: GraduationCap,
     note: 'Requires Keychain cookie setup',
@@ -109,10 +115,112 @@ const typeColors: Record<string, string> = {
   Hackathons: 'bg-accent-yellow-soft text-accent-yellow',
 }
 
+interface DeakinTalentCategoryRow {
+  key: 'jobs' | 'internships' | 'student_jobs'
+  label: string
+  hint: string
+  toggleField: keyof DeakinTalentOptions
+  queryField: keyof DeakinTalentOptions
+}
+
+const DEAKIN_CATEGORIES: DeakinTalentCategoryRow[] = [
+  {
+    key: 'jobs',
+    label: 'Jobs',
+    hint: 'Default feed — leave the query empty unless DeakinTalent changes the URL.',
+    toggleField: 'scrape_jobs',
+    queryField: 'jobs_query',
+  },
+  {
+    key: 'internships',
+    label: 'Internships',
+    hint: 'Same page, internship filter. Tune the query string if DeakinTalent renames the param.',
+    toggleField: 'scrape_internships',
+    queryField: 'internships_query',
+  },
+  {
+    key: 'student_jobs',
+    label: 'Student Jobs (planned)',
+    hint: 'Scaffolded for a future DeakinTalent launch — enable once the section goes live.',
+    toggleField: 'scrape_student_jobs',
+    queryField: 'student_jobs_query',
+  },
+]
+
+function DeakinTalentSubPanel({
+  options,
+  sourceEnabled,
+  onChange,
+}: {
+  options: DeakinTalentOptions
+  sourceEnabled: boolean
+  onChange: (patch: Partial<DeakinTalentOptions>) => void
+}) {
+  return (
+    <div
+      className={`mt-4 pt-4 border-t border-hairline space-y-3 ${
+        sourceEnabled ? '' : 'opacity-60'
+      }`}
+    >
+      <p className="text-xs uppercase tracking-wide font-medium text-mute">
+        Categories
+      </p>
+      {DEAKIN_CATEGORIES.map((cat) => {
+        const enabled = Boolean(options[cat.toggleField])
+        const query = String(options[cat.queryField] ?? '')
+        return (
+          <div key={cat.key} className="space-y-1.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium text-ink">{cat.label}</p>
+                <p className="text-[11px] text-mute leading-snug">{cat.hint}</p>
+              </div>
+              <ToggleSwitch
+                checked={enabled}
+                onChange={(val) => onChange({ [cat.toggleField]: val } as Partial<DeakinTalentOptions>)}
+                disabled={!sourceEnabled}
+                label={`Toggle ${cat.label}`}
+              />
+            </div>
+            <input
+              type="text"
+              value={query}
+              disabled={!sourceEnabled || !enabled}
+              onChange={(e) =>
+                onChange({ [cat.queryField]: e.target.value } as Partial<DeakinTalentOptions>)
+              }
+              placeholder="?type=…"
+              spellCheck={false}
+              className="w-full bg-surface-elevated border border-hairline rounded-md px-2.5 py-1.5 text-xs font-mono text-ink placeholder:text-ash focus:outline-none focus:border-hairline-strong disabled:opacity-50"
+            />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function SourcesPage() {
   const { data, loading, error, reload } = useApiData(getSources)
   const [optimistic, setOptimistic] = useState<Sources | null>(null)
+  const [options, setOptions] = useState<SourceOptions | null>(null)
+  const [optionsLoading, setOptionsLoading] = useState(true)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
+
+  const loadOptions = useCallback(async () => {
+    try {
+      const opts = await getSourceOptions()
+      setOptions(opts)
+    } catch {
+      setToast({ message: 'Failed to load source options', type: 'error' })
+    } finally {
+      setOptionsLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    loadOptions()
+  }, [loadOptions])
 
   const sources = optimistic ?? data
 
@@ -130,7 +238,24 @@ export default function SourcesPage() {
     }
   }
 
-  if (loading) {
+  async function handleDeakinOptions(patch: Partial<DeakinTalentOptions>) {
+    if (!options) return
+    const prev = options
+    const next: SourceOptions = {
+      ...prev,
+      deakin_talent: { ...prev.deakin_talent, ...patch },
+    }
+    setOptions(next)
+    try {
+      const fresh = await updateSourceOptions({ deakin_talent: patch })
+      setOptions(fresh)
+    } catch {
+      setOptions(prev)
+      setToast({ message: 'Failed to save DeakinTalent options', type: 'error' })
+    }
+  }
+
+  if (loading || optionsLoading) {
     return (
       <div className="flex items-center justify-center h-64">
         <LoadingSpinner size={32} />
@@ -187,6 +312,13 @@ export default function SourcesPage() {
                     <p className="text-xs text-accent-yellow mt-2">
                       ⚠ {src.note}
                     </p>
+                  )}
+                  {src.key === 'deakin_talent' && options && (
+                    <DeakinTalentSubPanel
+                      options={options.deakin_talent}
+                      sourceEnabled={enabled}
+                      onChange={handleDeakinOptions}
+                    />
                   )}
                 </div>
               </div>

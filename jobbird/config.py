@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _PROJECT_ROOT = Path(__file__).parent.parent
@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     )
 
     vault_path: Path = Field(default=Path.home() / "brain")
+    profile_path: Path | None = Field(default=None)
+
+    @field_validator("profile_path", mode="before")
+    @classmethod
+    def _empty_str_is_none(cls, v: object) -> object:
+        return None if v == "" else v
     anthropic_api_key: str | None = None
     claude_model: str = "claude-sonnet-4-6"
     log_level: str = "INFO"
@@ -44,10 +50,6 @@ class Settings(BaseSettings):
     @property
     def daily_dir(self) -> Path:
         return self.vault_path / "50-journal" / "daily"
-
-    @property
-    def profile_path(self) -> Path:
-        return self.vault_path / "00-meta" / "samridh-profile.md"
 
     @property
     def employers_target_path(self) -> Path:

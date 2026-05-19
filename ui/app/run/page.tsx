@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { Play, Square, Check, X } from 'lucide-react'
-import { startRun, getRunStatus } from '@/lib/api'
+import { startRun, stopRun, getRunStatus } from '@/lib/api'
 import type { RunStatus } from '@/lib/types'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import Toast from '@/components/ui/Toast'
@@ -34,6 +34,8 @@ export default function RunPage() {
   const [status, setStatus] = useState<RunStatus | null>(null)
   const [loading, setLoading] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [stopping, setStopping] = useState(false)
+  const [showStopModal, setShowStopModal] = useState(false)
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const consoleRef = useRef<HTMLDivElement>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -105,6 +107,27 @@ export default function RunPage() {
       })
     } finally {
       setStarting(false)
+    }
+  }
+
+  async function handleStop() {
+    setShowStopModal(false)
+    setStopping(true)
+    try {
+      await stopRun()
+      if (pollRef.current) {
+        clearInterval(pollRef.current)
+        pollRef.current = null
+      }
+      await fetchStatus()
+      setToast({ message: 'Run stopped', type: 'success' })
+    } catch (e) {
+      setToast({
+        message: e instanceof Error ? e.message : 'Failed to stop run',
+        type: 'error',
+      })
+    } finally {
+      setStopping(false)
     }
   }
 
@@ -183,34 +206,43 @@ export default function RunPage() {
               value={dateOverride}
               onChange={(e) => setDateOverride(e.target.value)}
               className="bg-surface-elevated border border-hairline rounded-md px-3 py-1.5 text-sm text-ink focus:outline-none focus:border-hairline-strong"
-              style={{ colorScheme: 'dark' }}
             />
           </div>
         </div>
       </div>
 
-      {/* Start Button */}
-      <div className="mb-5">
+      {/* Run Controls */}
+      <div className="mb-5 flex items-center gap-3">
         <button
           onClick={handleStart}
           disabled={isRunning || starting || selectedSources.length === 0}
           className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-semibold transition-all ${
             isRunning || starting || selectedSources.length === 0
               ? 'bg-surface-elevated text-ash cursor-not-allowed opacity-50'
-              : 'bg-white text-black hover:bg-gray-100 cursor-pointer'
+              : 'bg-primary text-on-primary hover:bg-primary-active clay-button cursor-pointer'
           }`}
         >
           {starting ? (
             <LoadingSpinner size={14} />
-          ) : isRunning ? (
-            <Square size={14} />
           ) : (
             <Play size={14} />
           )}
-          {starting ? 'Starting...' : isRunning ? 'Running...' : 'Start Run'}
+          {starting ? 'Starting...' : 'Start Run'}
         </button>
+
+        {isRunning && (
+          <button
+            onClick={() => setShowStopModal(true)}
+            disabled={stopping}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-sm font-semibold transition-all bg-accent-red/10 text-accent-red hover:bg-accent-red/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {stopping ? <LoadingSpinner size={14} /> : <Square size={14} />}
+            {stopping ? 'Stopping...' : 'Stop Run'}
+          </button>
+        )}
+
         {selectedSources.length === 0 && (
-          <p className="text-xs text-accent-red mt-1.5">Select at least one source</p>
+          <p className="text-xs text-accent-red">Select at least one source</p>
         )}
       </div>
 
@@ -274,6 +306,39 @@ export default function RunPage() {
 
       {toast && (
         <Toast message={toast.message} type={toast.type} onDismiss={() => setToast(null)} />
+      )}
+
+      {/* Stop confirmation modal */}
+      {showStopModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-surface border border-hairline rounded-xl shadow-2xl p-6 max-w-sm w-full mx-4">
+            <div className="flex items-start gap-3 mb-4">
+              <div className="flex-shrink-0 w-9 h-9 rounded-full bg-accent-red/10 flex items-center justify-center">
+                <Square size={16} className="text-accent-red" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-ink">Stop this run?</h3>
+                <p className="text-xs text-mute mt-1">
+                  The run will be terminated immediately. All data collected so far will be lost and no brief will be saved.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => setShowStopModal(false)}
+                className="px-4 py-2 rounded-md text-sm font-medium text-body hover:bg-surface-elevated transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleStop}
+                className="px-4 py-2 rounded-md text-sm font-semibold bg-accent-red text-white hover:bg-accent-red/90 transition-colors cursor-pointer"
+              >
+                Stop Run
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

@@ -193,6 +193,7 @@ class Brief(BaseModel):
     roles_after_filter: int
     runtime_seconds: float
     top_roles: list[JobPosting]
+    all_roles: list[JobPosting] = Field(default_factory=list)
     events: list[Event]
     hackathons: list[Hackathon]
     today_action: str = ""

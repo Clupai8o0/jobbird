@@ -9,6 +9,7 @@ import httpx
 import structlog
 from selectolax.parser import HTMLParser
 
+from jobbird import cookie_store
 from jobbird.browser import pick_user_agent, playwright_page, polite_delay
 from jobbird.config import get_settings
 from jobbird.models import JobPosting, SourceName, SourceResult
@@ -203,6 +204,9 @@ async def _fetch_httpx(url: str) -> str:
         "Accept-Language": "en-AU,en;q=0.9",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     }
+    cookie_header = cookie_store.as_httpx_cookie_header("indeed")
+    if cookie_header:
+        headers["Cookie"] = cookie_header
     async with httpx.AsyncClient(
         headers=headers, timeout=settings.request_timeout_seconds, follow_redirects=True
     ) as client:
@@ -213,7 +217,8 @@ async def _fetch_httpx(url: str) -> str:
 
 
 async def _fetch_playwright(url: str) -> str:
-    async with playwright_page() as page:
+    extra_cookies = cookie_store.as_playwright_cookies("indeed") or None
+    async with playwright_page(extra_cookies=extra_cookies) as page:
         await polite_delay()
         await page.goto(url, wait_until="domcontentloaded")
         try:
@@ -241,7 +246,8 @@ class IndeedSource(Source):
             url = _search_url(q)
             html: str | None = None
 
-            # 1. httpx fast-path
+            # 1. httpx fast-path (succeeds when session cookies are present)
+            has_cookies = cookie_store.has_cookies("indeed")
             try:
                 candidate = await _fetch_httpx(url)
                 if not _looks_blocked(candidate):
@@ -249,7 +255,8 @@ class IndeedSource(Source):
                 else:
                     log.info("indeed.http_blocked", query=q)
             except Exception as exc:
-                log.warning("indeed.httpx_failed_fallback", query=q, error=str(exc))
+                level = log.info if has_cookies else log.debug
+                level("indeed.httpx_failed_fallback", query=q, error=str(exc))
 
             # 2. Playwright fallback
             if html is None:

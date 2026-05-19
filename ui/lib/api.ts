@@ -11,12 +11,15 @@ import type {
   FilterRules,
   HealthStatus,
   HistoryEntry,
+  InsightAskResponse,
   IntegrityReport,
+  MarketInsight,
   RoleTargets,
   RoleTargetsResponse,
   RunRequest,
   RunStatus,
   ScoringWeights,
+  SourceOptions,
   Sources,
   StudentAvailability,
   TargetEmployers,
@@ -44,6 +47,32 @@ export async function sendChatMessage(req: ChatRequest): Promise<ChatResponse> {
   return fetchJSON<ChatResponse>('/chat', {
     method: 'POST',
     body: JSON.stringify(req),
+  })
+}
+
+// ─── Market insight ──────────────────────────────────────────────────────────
+
+export async function getLatestMarketInsight(): Promise<MarketInsight | null> {
+  // Distinguish "no snapshot yet" (404) from network errors so the UI can show
+  // a first-time empty state instead of an error banner.
+  const res = await fetch(`${BASE}/market-insight/latest`, {
+    headers: { 'Content-Type': 'application/json' },
+  })
+  if (res.status === 404) return null
+  if (!res.ok) {
+    throw new Error(`API error ${res.status}: ${await res.text()}`)
+  }
+  return res.json() as Promise<MarketInsight>
+}
+
+export function refreshMarketInsight(): Promise<MarketInsight> {
+  return fetchJSON<MarketInsight>('/market-insight/refresh', { method: 'POST' })
+}
+
+export function askMarketInsight(question: string): Promise<InsightAskResponse> {
+  return fetchJSON<InsightAskResponse>('/market-insight/ask', {
+    method: 'POST',
+    body: JSON.stringify({ question }),
   })
 }
 
@@ -88,7 +117,8 @@ export function getHistory(): Promise<HistoryEntry[]> {
 // ─── Runtime config ───────────────────────────────────────────────────────────
 
 interface RawConfig {
-  env: { vault_path: string; claude_model: string; log_level: string }
+  env: { vault_path: string; profile_path: string | null; claude_model: string; log_level: string }
+  llm: import('./types').LLMConfig
   sources_enabled: Record<string, boolean>
   scoring_weights: ScoringWeights
   filter_rules: FilterRules
@@ -100,6 +130,7 @@ export async function getConfig(): Promise<Config> {
   const raw = await fetchJSON<RawConfig>('/config')
   return {
     vault_path: raw.env.vault_path,
+    profile_path: raw.env.profile_path ?? null,
     claude_model: raw.env.claude_model,
     log_level: raw.env.log_level,
     sources_enabled: raw.sources_enabled,
@@ -107,14 +138,30 @@ export async function getConfig(): Promise<Config> {
     filter_rules: raw.filter_rules,
     role_targets: raw.role_targets,
     student_availability: raw.student_availability,
+    llm: raw.llm,
   }
 }
 
-export async function updateConfig(data: Partial<Config>): Promise<Config> {
+// Partial LLM patch. Credentials use ``null``/undefined to mean
+// "leave unchanged" so the form doesn't accidentally wipe a key while the
+// user is editing other fields. Empty string = explicit clear.
+export interface LLMPatch {
+  default_provider?: import('./types').ProviderName
+  default_model?: string
+  ollama_host?: string
+  anthropic_api_key?: string | null
+  openai_api_key?: string | null
+  gemini_api_key?: string | null
+  feature_overrides?: Record<string, import('./types').FeatureOverride>
+}
+
+export async function updateConfig(
+  data: Partial<Omit<Config, 'llm'>> & { llm?: LLMPatch }
+): Promise<Config> {
   // Env keys are written to .env (UPPERCASE); the rest go to runtime_config.json.
   const payload: Record<string, unknown> = {}
   if (data.vault_path !== undefined) payload.VAULT_PATH = data.vault_path
-  if (data.claude_model !== undefined) payload.CLAUDE_MODEL = data.claude_model
+  if (data.profile_path !== undefined) payload.PROFILE_PATH = data.profile_path ?? ''
   if (data.log_level !== undefined) payload.LOG_LEVEL = data.log_level
   if (data.sources_enabled !== undefined) payload.sources_enabled = data.sources_enabled
   if (data.scoring_weights !== undefined) payload.scoring_weights = data.scoring_weights
@@ -122,6 +169,7 @@ export async function updateConfig(data: Partial<Config>): Promise<Config> {
   if (data.role_targets !== undefined) payload.role_targets = data.role_targets
   if (data.student_availability !== undefined)
     payload.student_availability = data.student_availability
+  if (data.llm !== undefined) payload.llm = data.llm
   await patchJSON<{ ok: boolean }>('/config', payload)
   return getConfig()
 }
@@ -131,7 +179,7 @@ export function getRoleTargets(): Promise<RoleTargetsResponse> {
 }
 
 export function updateRoleTargets(
-  data: { role_targets?: Partial<RoleTargets>; student_availability?: StudentAvailability }
+  data: { role_targets?: Partial<RoleTargets>; student_availability?: StudentAvailability; top_roles_count?: number }
 ): Promise<RoleTargetsResponse> {
   return patchJSON<RoleTargetsResponse>('/role-targets', data)
 }
@@ -142,6 +190,20 @@ export function getSources(): Promise<Sources> {
 
 export function updateSources(data: Partial<Sources>): Promise<Sources> {
   return patchJSON<Sources>('/sources', data)
+}
+
+export function getSourceOptions(): Promise<SourceOptions> {
+  return fetchJSON<SourceOptions>('/source-options')
+}
+
+// Deep-merged server-side: pass only the keys you're changing, e.g.
+// `{ deakin_talent: { scrape_internships: false } }`.
+type SourceOptionsPatch = {
+  [K in keyof SourceOptions]?: Partial<SourceOptions[K]>
+}
+
+export function updateSourceOptions(data: SourceOptionsPatch): Promise<SourceOptions> {
+  return patchJSON<SourceOptions>('/source-options', data)
 }
 
 export function getScoring(): Promise<ScoringWeights> {
@@ -201,6 +263,10 @@ export function runTrackerIntegrity(): Promise<IntegrityReport> {
 }
 
 // ─── Run control ──────────────────────────────────────────────────────────────
+
+export function stopRun(): Promise<{ message: string }> {
+  return fetchJSON<{ message: string }>('/run', { method: 'DELETE' })
+}
 
 export function startRun(data: RunRequest): Promise<{ message: string }> {
   const payload: Record<string, unknown> = { ...data }

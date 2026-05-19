@@ -115,17 +115,17 @@ export default function HistoryPage() {
             <LineChart data={chartData}>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="#242728"
+                stroke="var(--hairline)"
                 vertical={false}
               />
               <XAxis
                 dataKey="date"
-                tick={{ fill: '#6a6b6c', fontSize: 11 }}
-                axisLine={{ stroke: '#242728' }}
+                tick={{ fill: 'var(--muted)', fontSize: 11 }}
+                axisLine={{ stroke: 'var(--hairline)' }}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fill: '#6a6b6c', fontSize: 11 }}
+                tick={{ fill: 'var(--muted)', fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
                 width={32}
@@ -134,18 +134,18 @@ export default function HistoryPage() {
               <Line
                 type="monotone"
                 dataKey="Jobs Found"
-                stroke="#57c1ff"
+                stroke="var(--brand-lavender)"
                 strokeWidth={2}
-                dot={{ fill: '#57c1ff', r: 3, strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: '#57c1ff' }}
+                dot={{ fill: 'var(--brand-lavender)', r: 3, strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: 'var(--brand-lavender)' }}
               />
               <Line
                 type="monotone"
                 dataKey="After Filter"
-                stroke="#59d499"
+                stroke="var(--brand-mint)"
                 strokeWidth={2}
-                dot={{ fill: '#59d499', r: 3, strokeWidth: 0 }}
-                activeDot={{ r: 5, fill: '#59d499' }}
+                dot={{ fill: 'var(--brand-mint)', r: 3, strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: 'var(--brand-mint)' }}
               />
             </LineChart>
           </ResponsiveContainer>

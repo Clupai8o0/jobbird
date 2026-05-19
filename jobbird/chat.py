@@ -1,10 +1,26 @@
+import os
 from datetime import datetime
 from typing import Optional, Callable, Any
 from pydantic import BaseModel
 import httpx
 import json
-from anthropic import Anthropic
+
 from jobbird.config import Settings
+from jobbird.llm import LLMNotConfigured, call_with_tools
+from jobbird.runtime_config import FeatureName, RuntimeConfig
+
+
+def _base_url() -> str:
+    """Loopback URL used by chat tools to call the running jobbird server.
+
+    Defaults match `JOBBIRD_PORT` (8002 fallback) so a single env var keeps
+    server + in-process tool clients in sync.
+    """
+    explicit = os.environ.get("JOBBIRD_BASE_URL")
+    if explicit:
+        return explicit.rstrip("/")
+    port = os.environ.get("JOBBIRD_PORT", "8002")
+    return f"http://127.0.0.1:{port}"
 
 
 class Message(BaseModel):
@@ -21,7 +37,7 @@ class ChatSession:
         self.messages: list[Message] = []
         self.tool_call_count: int = 0
         self.created_at: datetime = datetime.now()
-        self._RATE_LIMIT = 29
+        self._RATE_LIMIT = 30
 
     def add_message(self, role: str, content: str) -> None:
         """Add a message to the conversation."""
@@ -174,10 +190,14 @@ class ToolRegistry:
         )
 
     def get_definitions(self) -> list[dict]:
-        """Return tool definitions in Claude API format."""
+        """Generic tool definitions: name / description / input_schema.
+
+        Provider adapters in :mod:`jobbird.llm` translate this shape to each
+        vendor's native format (Anthropic custom tool, OpenAI function tool,
+        Gemini function_declarations, Ollama function tools).
+        """
         return [
             {
-                "type": "custom",
                 "name": tool.name,
                 "description": tool.description,
                 "input_schema": tool.input_schema,
@@ -205,7 +225,7 @@ async def execute_tool(
         params = {k: v for k, v in args.items() if v is not None}
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                "http://localhost:8001/api/briefs",
+                f"{_base_url()}/api/briefs",
                 params=params
             )
             response.raise_for_status()
@@ -215,7 +235,7 @@ async def execute_tool(
         params = {k: v for k, v in args.items() if v is not None}
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                "http://localhost:8001/api/tracker",
+                f"{_base_url()}/api/tracker",
                 params=params
             )
             response.raise_for_status()
@@ -225,7 +245,7 @@ async def execute_tool(
         date = args.get("date", "")
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                "http://localhost:8001/api/briefs/summary",
+                f"{_base_url()}/api/briefs/summary",
                 params={"date": date} if date else {}
             )
             response.raise_for_status()
@@ -237,7 +257,7 @@ async def execute_tool(
             raise ValueError("application_id is required")
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                f"http://localhost:8001/api/tracker/{app_id}"
+                f"{_base_url()}/api/tracker/{app_id}"
             )
             response.raise_for_status()
             return response.json()
@@ -255,7 +275,7 @@ async def execute_tool(
 
         async with httpx.AsyncClient() as client:
             response = await client.patch(
-                f"http://localhost:8001/api/tracker/{app_id}",
+                f"{_base_url()}/api/tracker/{app_id}",
                 json=payload
             )
             response.raise_for_status()
@@ -268,7 +288,7 @@ async def execute_tool(
 
         async with httpx.AsyncClient() as client:
             response = await client.delete(
-                f"http://localhost:8001/api/tracker/{app_id}"
+                f"{_base_url()}/api/tracker/{app_id}"
             )
             response.raise_for_status()
             return {"status": "deleted", "id": app_id}
@@ -276,7 +296,7 @@ async def execute_tool(
     elif tool_name == "get_config":
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                "http://localhost:8001/api/config"
+                f"{_base_url()}/api/config"
             )
             response.raise_for_status()
             return response.json()
@@ -285,7 +305,7 @@ async def execute_tool(
         params = {k: v for k, v in args.items() if v is not None}
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                "http://localhost:8001/api/tracker/stats",
+                f"{_base_url()}/api/tracker/stats",
                 params=params
             )
             response.raise_for_status()
@@ -299,111 +319,41 @@ async def call_claude(
     session: ChatSession,
     user_message: str,
     registry: ToolRegistry,
-    settings: Settings
+    settings: Settings,
+    config: RuntimeConfig | None = None,
 ) -> str:
+    """Run the chat tool-calling loop against the user's chosen provider.
+
+    Kept named ``call_claude`` for backwards-compatibility — the function
+    dispatches via :mod:`jobbird.llm` to Anthropic, OpenAI, Gemini, or Ollama
+    depending on the ``chat`` feature setting in the runtime config.
+
+    Wraps the rate-limit gate around the generic tool-handler so any provider
+    benefits from the same 30-calls-per-session cap.
     """
-    Send a user message to Claude, handle tool calling loop, return response.
-
-    Implements the tool-calling loop:
-    1. Add user message to session
-    2. Send to Claude with tool definitions
-    3. If Claude calls a tool:
-       - Execute the tool
-       - Send results back to Claude
-       - Go back to step 2
-    4. If Claude stops with text (not tools):
-       - Extract final response
-       - Add to session
-       - Return to caller
-    """
-
-    if not settings.anthropic_api_key:
-        raise ValueError("ANTHROPIC_API_KEY not set in environment")
-
-    # Add user message to session
     session.add_message("user", user_message)
-
-    # Initialize Anthropic client
-    client = Anthropic(api_key=settings.anthropic_api_key)
-
-    # Get messages in Claude format
+    tools = registry.get_definitions()
     messages = session.get_messages_for_claude()
 
-    # Get tool definitions
-    tools = registry.get_definitions()
+    async def handler(tool_name: str, tool_args: dict) -> str:
+        if not session.increment_tool_calls(1):
+            return "Rate limit exceeded: 30 tool calls per session. Please refresh the page to continue."
+        result = await execute_tool(tool_name, tool_args, settings)
+        return json.dumps(result)
 
-    # Call Claude with tools
-    response = client.messages.create(
-        model=settings.claude_model,
-        max_tokens=2048,
-        tools=tools,
-        messages=messages,
-    )
-
-    # Handle tool calling loop
-    while response.stop_reason == "tool_use":
-        # Extract tool use blocks from response.content
-        tool_use_blocks = [block for block in response.content if block.type == "tool_use"]
-
-        # Add assistant response to session as JSON representation
-        assistant_content_for_session = json.dumps([{
-            "type": block.type,
-            "id": getattr(block, "id", None),
-            "name": getattr(block, "name", None),
-            "input": getattr(block, "input", None),
-        } if block.type == "tool_use" else {"type": "text", "text": block.text}
-            for block in response.content], default=str)
-        session.add_message("assistant", assistant_content_for_session)
-
-        # Execute each tool call and collect results
-        tool_results = []
-        for tool_use in tool_use_blocks:
-            tool_name = tool_use.name
-            tool_args = tool_use.input
-
-            try:
-                # Check rate limit before executing
-                if not session.increment_tool_calls(1):
-                    result_text = "Rate limit exceeded: 30 tool calls per session. Please refresh the page to continue."
-                    tool_results.append({
-                        "type": "tool_result",
-                        "tool_use_id": tool_use.id,
-                        "content": result_text,
-                    })
-                    continue
-
-                # Execute the tool
-                result = await execute_tool(tool_name, tool_args, settings)
-                result_text = json.dumps(result)
-
-            except Exception as e:
-                result_text = f"Error executing {tool_name}: {str(e)}"
-
-            tool_results.append({
-                "type": "tool_result",
-                "tool_use_id": tool_use.id,
-                "content": result_text,
-            })
-
-        # Add tool results to messages (as user message with tool results)
-        session.add_message("user", json.dumps(tool_results))
-
-        # Call Claude again with tool results
-        messages = session.get_messages_for_claude()
-        response = client.messages.create(
-            model=settings.claude_model,
-            max_tokens=2048,
-            tools=tools,
+    try:
+        final_text, updated_messages = await call_with_tools(
             messages=messages,
+            tools=tools,
+            tool_handler=handler,
+            feature=FeatureName.chat,
+            config=config,
+            max_tokens=2048,
         )
+    except LLMNotConfigured as exc:
+        raise ValueError(str(exc))
 
-    # Extract final text response
-    final_text = ""
-    for block in response.content:
-        if hasattr(block, "text"):
-            final_text += block.text
-
-    # Add assistant final response to session
-    session.add_message("assistant", final_text)
-
+    # call_with_tools appended turns to the messages list in place — sync the
+    # session's view so subsequent turns see the tool-use history.
+    session.messages = [Message(role=m["role"], content=m["content"]) for m in updated_messages]
     return final_text

@@ -3,7 +3,7 @@ import type { Event } from '@/lib/types'
 
 export default function EventCard({ event }: { event: Event }) {
   return (
-    <div className="bg-surface border border-hairline rounded-lg p-4 hover:border-hairline-strong transition-colors">
+    <div className="bg-surface-card border border-hairline rounded-lg p-4 lift hover:border-brand-lavender anim-fade-up">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-ink leading-snug">{event.title}</p>

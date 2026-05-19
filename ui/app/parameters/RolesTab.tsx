@@ -14,6 +14,256 @@ import TagInput from '@/components/ui/TagInput'
 import ToggleSwitch from '@/components/ui/ToggleSwitch'
 import PillTab from '@/components/ui/PillTab'
 
+const JOB_TITLE_SUGGESTIONS = [
+  // Graduate / entry-level
+  'graduate software engineer',
+  'graduate software developer',
+  'graduate developer',
+  'graduate frontend developer',
+  'graduate backend developer',
+  'graduate full stack developer',
+  'graduate data engineer',
+  'graduate data scientist',
+  'graduate machine learning engineer',
+  'graduate devops engineer',
+  'graduate cloud engineer',
+  'graduate mobile developer',
+  'graduate ios developer',
+  'graduate android developer',
+  'graduate qa engineer',
+  'graduate site reliability engineer',
+  'graduate platform engineer',
+  'graduate security engineer',
+  'graduate embedded engineer',
+  // Junior
+  'junior software engineer',
+  'junior software developer',
+  'junior developer',
+  'junior frontend developer',
+  'junior backend developer',
+  'junior full stack developer',
+  'junior data engineer',
+  'junior data scientist',
+  'junior machine learning engineer',
+  'junior devops engineer',
+  'junior cloud engineer',
+  'junior mobile developer',
+  'junior ios developer',
+  'junior android developer',
+  'junior qa engineer',
+  'junior sre',
+  'junior platform engineer',
+  'junior security analyst',
+  // Entry-level / Associate
+  'entry level software engineer',
+  'entry level developer',
+  'associate software engineer',
+  'associate developer',
+  'associate software developer',
+  'associate frontend engineer',
+  'associate backend engineer',
+  'associate data engineer',
+  'associate machine learning engineer',
+  // Internship-style full-time
+  'software engineer intern',
+  'software developer intern',
+  // Grad programs
+  'technology graduate program',
+  'engineering graduate program',
+  'software graduate program',
+  'technology graduate',
+  // Role-specific
+  'software engineer',
+  'software developer',
+  'full stack developer',
+  'frontend developer',
+  'frontend engineer',
+  'backend developer',
+  'backend engineer',
+  'web developer',
+  'react developer',
+  'python developer',
+  'data engineer',
+  'data analyst',
+  'data scientist',
+  'machine learning engineer',
+  'ai engineer',
+  'mlops engineer',
+  'devops engineer',
+  'cloud engineer',
+  'platform engineer',
+  'site reliability engineer',
+  'infrastructure engineer',
+  'mobile developer',
+  'ios developer',
+  'android developer',
+  'react native developer',
+  'flutter developer',
+  'qa engineer',
+  'test engineer',
+  'automation engineer',
+  'embedded software engineer',
+  'systems programmer',
+  'security engineer',
+  'cybersecurity analyst',
+  'network engineer',
+  'blockchain developer',
+  'game developer',
+  'technical support engineer',
+]
+
+const INTERNSHIP_TITLE_SUGGESTIONS = [
+  // Generic internship patterns
+  'software engineering intern',
+  'software developer intern',
+  'software engineering internship',
+  'engineering internship',
+  'technology internship',
+  'tech intern',
+  'it intern',
+  // Seasonal
+  'summer internship software',
+  'summer internship technology',
+  'summer intern software engineer',
+  'summer intern developer',
+  'winter internship software',
+  'winter intern software engineer',
+  'vacation program software',
+  'vacation program technology',
+  'holiday internship software',
+  // Specific discipline
+  'frontend internship',
+  'backend internship',
+  'full stack internship',
+  'web development internship',
+  'data science internship',
+  'data engineering internship',
+  'machine learning internship',
+  'ai internship',
+  'devops internship',
+  'cloud internship',
+  'mobile development internship',
+  'ios internship',
+  'android internship',
+  'qa internship',
+  'cybersecurity internship',
+  // Corporate / graduate program formats
+  'technology graduate program',
+  'graduate technology program',
+  'digital internship',
+  'cadet program software',
+  'cadetship software',
+  'vacation scholarship',
+  'internship software developer',
+  'unpaid internship software',
+  'student placement software',
+  'work integrated learning software',
+  'wil placement technology',
+  'cooperative education software',
+  'co-op software engineer',
+  'industry placement developer',
+]
+
+const EVENT_KEYWORD_SUGGESTIONS = [
+  // Tech domains
+  'software-engineering',
+  'web-development',
+  'frontend',
+  'backend',
+  'fullstack',
+  'mobile-development',
+  'data-science',
+  'machine-learning',
+  'artificial-intelligence',
+  'deep-learning',
+  'nlp',
+  'computer-vision',
+  'cloud-computing',
+  'devops',
+  'kubernetes',
+  'docker',
+  'platform-engineering',
+  'site-reliability',
+  'cybersecurity',
+  'blockchain',
+  'web3',
+  'game-development',
+  'embedded-systems',
+  'open-source',
+  // Languages & frameworks
+  'python',
+  'javascript',
+  'typescript',
+  'rust',
+  'go',
+  'java',
+  'kotlin',
+  'swift',
+  'react',
+  'vue',
+  'angular',
+  'nextjs',
+  'nodejs',
+  'django',
+  'fastapi',
+  // Community & networking
+  'tech-meetup',
+  'developer-meetup',
+  'startup-meetup',
+  'networking-tech',
+  'student-tech',
+  'women-in-tech',
+  'diversity-in-tech',
+  'tech-community',
+  // AI & data
+  'AI machine learning',
+  'generative-ai',
+  'llm',
+  'data-engineering',
+  'analytics',
+  'big-data',
+  // Career
+  'career-fair',
+  'graduate-careers',
+  'tech-careers',
+  'internship-fair',
+]
+
+const HACKATHON_KEYWORD_SUGGESTIONS = [
+  'hackathon',
+  'student hackathon',
+  'university hackathon',
+  'ai hackathon',
+  'ml hackathon',
+  'data hackathon',
+  'web3 hackathon',
+  'blockchain hackathon',
+  'open source hackathon',
+  'social good hackathon',
+  'climate hackathon',
+  'health hackathon',
+  'fintech hackathon',
+  'edtech hackathon',
+  'game jam',
+  'code jam',
+  'coding challenge',
+  'programming contest',
+  'capture the flag',
+  'ctf',
+  'build-a-thon',
+  'ideathon',
+  'startup weekend',
+  'design sprint',
+  'sprint',
+  'innovation challenge',
+  'coding competition',
+  'developer challenge',
+  'tech challenge',
+  '24 hour hackathon',
+  '48 hour hackathon',
+  'weekend hackathon',
+]
+
 const AVAILABILITY_LABELS: Record<StudentAvailability, string> = {
   in_study: 'In study',
   on_break: 'On break',
@@ -67,6 +317,7 @@ export default function RolesTab() {
       const updated = await updateRoleTargets({
         role_targets: data.role_targets,
         student_availability: data.student_availability,
+        top_roles_count: data.top_roles_count,
       })
       setData(updated)
       setToast({ message: 'Role targets saved', type: 'success' })
@@ -110,11 +361,38 @@ export default function RolesTab() {
 
       <div className="h-px bg-hairline" />
 
+      {/* Top roles count ────────────────────────────────────────────────── */}
+      <section>
+        <h2 className="text-sm font-semibold text-ink mb-2">Top roles shown</h2>
+        <p className="text-xs text-mute mb-3 leading-relaxed">
+          How many top-scoring jobs the pipeline keeps after each run. Set to <span className="text-ink">0</span> to show all.
+        </p>
+        <div className="flex items-center gap-3">
+          <input
+            type="number"
+            min={0}
+            max={50}
+            value={data.top_roles_count}
+            onChange={(e) => {
+              const val = parseInt(e.target.value, 10)
+              if (!isNaN(val)) setData({ ...data, top_roles_count: val })
+            }}
+            className="w-24 rounded border border-hairline bg-surface px-3 py-1.5 text-sm text-ink focus:outline-none focus:ring-1 focus:ring-accent-blue"
+          />
+          {data.top_roles_count === 0 && (
+            <span className="text-xs text-mute">all roles</span>
+          )}
+        </div>
+      </section>
+
+      <div className="h-px bg-hairline" />
+
       {/* Job titles ─────────────────────────────────────────────────────── */}
       <TagInput
         label="Job Titles (regular search)"
         tags={targets.job_titles}
         onChange={(tags) => setTargets({ job_titles: tags })}
+        suggestions={JOB_TITLE_SUGGESTIONS}
       />
 
       {/* Internship titles ──────────────────────────────────────────────── */}
@@ -123,6 +401,7 @@ export default function RolesTab() {
           label="Internship Titles"
           tags={targets.internship_titles}
           onChange={(tags) => setTargets({ internship_titles: tags })}
+          suggestions={INTERNSHIP_TITLE_SUGGESTIONS}
         />
         <p className="text-xs text-mute mt-2 leading-relaxed">
           Fires only when availability is <span className="text-ink">On break</span> or{' '}
@@ -137,11 +416,13 @@ export default function RolesTab() {
         label="Event Keywords (Eventbrite, Meetup, Luma)"
         tags={targets.event_keywords}
         onChange={(tags) => setTargets({ event_keywords: tags })}
+        suggestions={EVENT_KEYWORD_SUGGESTIONS}
       />
       <TagInput
         label="Hackathon Keywords (Eventbrite, Luma, Devpost)"
         tags={targets.hackathon_keywords}
         onChange={(tags) => setTargets({ hackathon_keywords: tags })}
+        suggestions={HACKATHON_KEYWORD_SUGGESTIONS}
       />
 
       <div className="h-px bg-hairline" />

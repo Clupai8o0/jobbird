@@ -25,9 +25,9 @@ function JobRow({ job, rank }: { job: Job; rank: number }) {
   const [expanded, setExpanded] = useState(false)
 
   return (
-    <div className="border-b border-hairline last:border-0">
+    <div className="border-b border-hairline last:border-0 anim-fade-up">
       <div
-        className="flex items-center gap-3 px-4 py-3 hover:bg-surface-card transition-colors duration-100 cursor-pointer"
+        className="flex items-center gap-3 px-4 py-3 hover:bg-surface-card transition-colors duration-150 cursor-pointer press"
         onClick={() => setExpanded((e) => !e)}
       >
         {/* Rank */}
@@ -158,7 +158,7 @@ export default function DashboardPage() {
       {brief.today_action && (
         <div
           className="mb-6 p-4 bg-surface rounded-lg border border-hairline"
-          style={{ borderLeft: '3px solid #ffc533' }}
+          style={{ borderLeft: '3px solid var(--brand-ochre)' }}
         >
           <p className="text-xs text-accent-yellow font-semibold uppercase tracking-widest mb-1">
             Today&apos;s Action

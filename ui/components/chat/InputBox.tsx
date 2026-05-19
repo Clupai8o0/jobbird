@@ -1,43 +1,72 @@
-"use client";
+'use client'
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef } from 'react'
+import { ArrowUp } from 'lucide-react'
 
 interface InputBoxProps {
-  onSend: (message: string) => void;
-  disabled: boolean;
+  onSend: (message: string) => void
+  disabled: boolean
 }
 
 export default function InputBox({ onSend, disabled }: InputBoxProps) {
-  const [input, setInput] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [input, setInput] = useState('')
+  const [focused, setFocused] = useState(false)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+    e.preventDefault()
     if (input.trim() && !disabled) {
-      onSend(input);
-      setInput("");
-      inputRef.current?.focus();
+      onSend(input)
+      setInput('')
+      inputRef.current?.focus()
     }
-  };
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      handleSubmit(e as unknown as React.FormEvent)
+    }
+  }
+
+  const canSend = input.trim().length > 0 && !disabled
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2">
-      <input
+    <form
+      onSubmit={handleSubmit}
+      className={`flex items-end gap-2 bg-canvas border rounded-xl pl-4 pr-2 py-2 shadow-clay transition-[border-color,box-shadow] duration-200 ${
+        focused ? 'border-brand-pink' : 'border-hairline'
+      }`}
+    >
+      <textarea
         ref={inputRef}
-        type="text"
-        placeholder="Ask about jobs, internships, or your applications..."
+        rows={1}
+        placeholder="Ask about jobs, internships, or your applications…"
         value={input}
-        onChange={(e) => setInput(e.target.value)}
+        onChange={(e) => {
+          setInput(e.target.value)
+          const el = e.target
+          el.style.height = 'auto'
+          el.style.height = Math.min(el.scrollHeight, 200) + 'px'
+        }}
+        onKeyDown={onKeyDown}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         disabled={disabled}
-        className="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+        className="flex-1 resize-none bg-transparent text-ink placeholder:text-ash text-sm leading-relaxed focus:outline-none disabled:opacity-50 py-1.5 max-h-[200px]"
       />
       <button
         type="submit"
-        disabled={disabled || !input.trim()}
-        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 disabled:bg-gray-400 disabled:cursor-not-allowed"
+        disabled={!canSend}
+        aria-label="Send message"
+        className={`shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center clay-button ${
+          canSend
+            ? 'bg-primary text-on-primary hover:bg-primary-active'
+            : 'bg-surface-card text-ash cursor-not-allowed'
+        }`}
       >
-        Send
+        <ArrowUp size={16} strokeWidth={2.5} />
       </button>
     </form>
-  );
+  )
 }

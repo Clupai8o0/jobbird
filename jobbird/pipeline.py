@@ -35,7 +35,7 @@ log = structlog.get_logger(__name__)
 
 EVENT_HORIZON_DAYS = 14
 HACKATHON_HORIZON_DAYS = 60
-TOP_ROLES = 5
+TOP_ROLES = 5  # fallback; overridden by RuntimeConfig.top_roles_count at runtime
 
 
 # ── Source selection ───────────────────────────────────────────────────────────
@@ -88,6 +88,7 @@ def _source_kwargs(config: RuntimeConfig) -> dict[SourceName, dict[str, object]]
         SourceName.indeed: {"queries": job_queries},
         SourceName.seek: {"queries": [q.replace(" ", "-") for q in job_queries]},
         SourceName.linkedin: {"queries": job_queries},
+        SourceName.deakin_talent: {"options": config.source_options.deakin_talent},
         SourceName.gradconnection: {
             "pages": _gradconnection_pages(config.student_availability)
         },
@@ -214,10 +215,12 @@ async def build_brief(
         filtered_jobs,
         target_employers=targets,
         today=target_date,
-        top_n=TOP_ROLES,
+        top_n=config.top_roles_count,
         weights=config.scoring_weights,
         availability=config.student_availability,
     )
+    # rank() sorts in place, so filtered_jobs is now the full ranked list.
+    all_roles = list(filtered_jobs)
 
     # Claude calls — no-ops when ANTHROPIC_API_KEY is unset.
     claude_summary.annotate_roles(top_roles)
@@ -233,6 +236,7 @@ async def build_brief(
         roles_after_filter=len(filtered_jobs),
         runtime_seconds=time.monotonic() - started,
         top_roles=top_roles,
+        all_roles=all_roles,
         events=_events_within(raw_events, EVENT_HORIZON_DAYS),
         hackathons=_hackathons_within(raw_hacks, HACKATHON_HORIZON_DAYS),
         today_action=today_action,

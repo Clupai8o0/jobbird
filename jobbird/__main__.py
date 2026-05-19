@@ -12,7 +12,7 @@ import structlog
 from rich.console import Console
 from rich.table import Table
 
-from jobbird import store, tracker
+from jobbird import market_insight, store, tracker
 from jobbird.models import SourceName
 from jobbird.pipeline import build_brief
 from jobbird.runtime_config import RuntimeConfig
@@ -87,6 +87,21 @@ async def main_async(args: argparse.Namespace) -> int:
     path = write_brief(brief)
     log.info("run.done", brief=str(path))
     console.print(f"[green]Brief written:[/green] {path}")
+
+    # Refresh today's market insight snapshot if missing. Off the critical
+    # path — a failure here is logged but doesn't fail the run, since the
+    # brief itself is the contract this command is documented to deliver.
+    if store.load_insight(target_date) is None:
+        try:
+            insight = market_insight.generate_market_insight(
+                target_date=target_date,
+                jobs_for_frequency=list(brief.top_roles),
+                config=config,
+            )
+            store.save_insight(insight)
+            log.info("run.market_insight_saved", date=target_date.isoformat())
+        except Exception as exc:  # noqa: BLE001 — non-critical
+            log.warning("run.market_insight_failed", error=str(exc))
     return 0
 
 

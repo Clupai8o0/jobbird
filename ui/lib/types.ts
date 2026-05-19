@@ -52,6 +52,7 @@ export interface Brief {
   roles_after_filter: number
   runtime_seconds: number
   top_roles: Job[]
+  all_roles: Job[]
   events: Event[]
   hackathons: Hackathon[]
   today_action: string
@@ -76,6 +77,7 @@ export interface HistoryEntry {
 
 export interface Config {
   vault_path: string
+  profile_path: string | null
   claude_model: string
   log_level: string
   sources_enabled: Record<string, boolean>
@@ -83,6 +85,53 @@ export interface Config {
   filter_rules: FilterRules
   role_targets: RoleTargets
   student_availability: StudentAvailability
+  llm: LLMConfig
+}
+
+// ─── LLM provider configuration ──────────────────────────────────────────────
+// Mirrors jobbird.runtime_config.LLMConfig. Users pick a default provider+model
+// for every dashboard feature (one-liners, market insight, chat) and can
+// override per feature.
+
+export type ProviderName = 'anthropic' | 'openai' | 'gemini' | 'ollama'
+
+export const PROVIDERS: ProviderName[] = ['anthropic', 'openai', 'gemini', 'ollama']
+
+export const PROVIDER_LABELS: Record<ProviderName, string> = {
+  anthropic: 'Anthropic (Claude)',
+  openai: 'OpenAI (GPT)',
+  gemini: 'Google Gemini',
+  ollama: 'Ollama (local)',
+}
+
+export type LLMFeature = 'summary' | 'market_insight' | 'chat'
+
+export const LLM_FEATURES: LLMFeature[] = ['summary', 'market_insight', 'chat']
+
+export const LLM_FEATURE_LABELS: Record<LLMFeature, string> = {
+  summary: 'Role one-liners & today’s action',
+  market_insight: 'Market insight (web search)',
+  chat: 'Tracker chat',
+}
+
+export interface ProviderCredentialStatus {
+  configured: boolean
+  length: number
+  source: 'env' | 'runtime_config' | 'none'
+}
+
+export interface FeatureOverride {
+  provider?: ProviderName
+  model?: string
+}
+
+export interface LLMConfig {
+  default_provider: ProviderName
+  default_model: string
+  default_models: Record<ProviderName, string>
+  ollama_host: string
+  credentials: Record<ProviderName, ProviderCredentialStatus>
+  feature_overrides: Partial<Record<LLMFeature, FeatureOverride>>
 }
 
 export type StudentAvailability = 'in_study' | 'on_break' | 'graduated'
@@ -106,6 +155,7 @@ export interface RoleTargetsResponse {
   role_targets: RoleTargets
   student_availability: StudentAvailability
   availability_options: StudentAvailability[]
+  top_roles_count: number
 }
 
 export interface FilterRules {
@@ -125,6 +175,23 @@ export interface Sources {
   luma: boolean
   devpost: boolean
   linkedin: boolean
+}
+
+// ─── Per-source options ──────────────────────────────────────────────────────
+// `sources_enabled` is the source-level on/off; `SourceOptions` are the
+// fine-grained knobs that only apply when the source itself is enabled.
+
+export interface DeakinTalentOptions {
+  scrape_jobs: boolean
+  scrape_internships: boolean
+  scrape_student_jobs: boolean
+  jobs_query: string
+  internships_query: string
+  student_jobs_query: string
+}
+
+export interface SourceOptions {
+  deakin_talent: DeakinTalentOptions
 }
 
 export interface ScoringWeights {
@@ -223,4 +290,37 @@ export interface IntegrityReport {
   duplicates_merged: number
   statuses_normalized: number
   unrepairable_skipped: number
+}
+
+// ─── Market insight ──────────────────────────────────────────────────────────
+// Mirrors jobbird/market_insight.py — kept in sync with that module's
+// MarketInsight and InsightItem Pydantic models.
+
+export interface InsightItem {
+  title: string
+  detail: string
+  sources: string[]
+}
+
+export interface MarketInsight {
+  target_date: string
+  generated_at: string
+  role_focus: string
+  location_focus: string
+  summary: string
+  in_demand_skills: InsightItem[]
+  hot_companies: InsightItem[]
+  layoff_watch: InsightItem[]
+  learn_next: InsightItem[]
+  locations_trending: InsightItem[]
+  job_keyword_frequency: Record<string, number>
+  sources_cited: string[]
+  notes: string
+}
+
+export interface InsightAskResponse {
+  question: string
+  answer: string
+  sources: string[]
+  asked_at: string
 }

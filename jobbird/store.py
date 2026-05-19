@@ -16,6 +16,7 @@ from pathlib import Path
 import structlog
 
 from jobbird.config import Settings, get_settings
+from jobbird.market_insight import MarketInsight
 from jobbird.models import Brief
 
 log = structlog.get_logger(__name__)
@@ -90,6 +91,59 @@ def append_run_log(brief: Brief, *, settings: Settings | None = None) -> None:
     }
     with (s.logs_dir / _RUN_LOG_NAME).open("a") as f:
         f.write(json.dumps(entry) + "\n")
+
+
+# ── Market-insight sidecars ────────────────────────────────────────────────────
+#
+# Mirrors the brief layout: one JSON per date under data/insights/. Generated
+# on-demand (and once per pipeline run if the day's snapshot is missing), so
+# the UI's /insights page can render instantly from disk without re-calling
+# the LLM on every page load.
+
+
+def _insights_dir(settings: Settings) -> Path:
+    return settings.data_dir / "insights"
+
+
+def insight_json_path(target_date: date, settings: Settings | None = None) -> Path:
+    return _insights_dir(settings or get_settings()) / f"{target_date.isoformat()}.json"
+
+
+def save_insight(insight: MarketInsight, *, settings: Settings | None = None) -> Path:
+    s = settings or get_settings()
+    path = insight_json_path(insight.target_date, s)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(insight.model_dump_json(indent=2))
+    return path
+
+
+def load_insight(target_date: date, *, settings: Settings | None = None) -> MarketInsight | None:
+    path = insight_json_path(target_date, settings)
+    if not path.exists():
+        return None
+    try:
+        return MarketInsight.model_validate_json(path.read_text())
+    except Exception as exc:  # noqa: BLE001 — a corrupt sidecar shouldn't 500 the UI
+        log.warning("store.load_insight_failed", path=str(path), error=str(exc))
+        return None
+
+
+def list_insight_dates(*, settings: Settings | None = None) -> list[date]:
+    insights_dir = _insights_dir(settings or get_settings())
+    if not insights_dir.exists():
+        return []
+    dates: list[date] = []
+    for f in insights_dir.glob("*.json"):
+        try:
+            dates.append(date.fromisoformat(f.stem))
+        except ValueError:
+            continue
+    return sorted(dates, reverse=True)
+
+
+def latest_insight(*, settings: Settings | None = None) -> MarketInsight | None:
+    dates = list_insight_dates(settings=settings)
+    return load_insight(dates[0], settings=settings) if dates else None
 
 
 def read_run_log(*, settings: Settings | None = None, limit: int = 60) -> list[dict]:

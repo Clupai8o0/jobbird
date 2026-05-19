@@ -178,4 +178,4 @@ def rank(
         return (-r.score, recency)
 
     roles.sort(key=_sort_key)
-    return roles[:top_n]
+    return roles if top_n == 0 else roles[:top_n]

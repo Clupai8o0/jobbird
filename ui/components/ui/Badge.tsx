@@ -14,7 +14,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   red: 'bg-accent-red-soft text-accent-red',
   green: 'bg-accent-green-soft text-accent-green',
   yellow: 'bg-accent-yellow-soft text-accent-yellow',
-  mute: 'bg-surface-card text-ash',
+  mute: 'bg-surface-strong text-mute',
 }
 
 export default function Badge({ children, variant = 'default', className = '' }: BadgeProps) {

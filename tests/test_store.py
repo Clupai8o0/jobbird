@@ -55,6 +55,28 @@ def test_save_and_load_brief_round_trip(tmp_path: Path):
     assert loaded.target_date == brief.target_date
     assert loaded.top_roles[0].company == "Atlassian"
     assert loaded.top_roles[0].visa == VisaStatus.accepts_485
+    # Old briefs without all_roles still load — field defaults to [].
+    assert loaded.all_roles == []
+
+
+def test_brief_persists_all_roles_when_present(tmp_path: Path):
+    settings = _settings(tmp_path)
+    brief = _brief(date(2026, 5, 13))
+    extra = JobPosting(
+        title="Junior Backend Engineer",
+        company="Canva",
+        location="Sydney NSW",
+        url="https://example.com/job/2",
+        source=SourceName.seek,
+        visa=VisaStatus.international_supported,
+        score=55,
+    )
+    brief.all_roles = list(brief.top_roles) + [extra]
+
+    store.save_brief(brief, settings=settings)
+    loaded = store.load_brief(date(2026, 5, 13), settings=settings)
+    assert loaded is not None
+    assert [j.company for j in loaded.all_roles] == ["Atlassian", "Canva"]
 
 
 def test_load_missing_brief_returns_none(tmp_path: Path):

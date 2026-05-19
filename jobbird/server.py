@@ -10,6 +10,7 @@ pipeline actually consumes, so dashboard edits change real runs.
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import subprocess
 import sys
@@ -21,9 +22,10 @@ import uvicorn
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from jobbird import store, tracker
+from jobbird import cookie_store, market_insight, store, tracker
 from jobbird.chat import ChatSession, ToolRegistry, call_claude
 from jobbird.config import get_settings
+from jobbird.market_insight import MarketInsight
 from jobbird.models import (
     Application,
     ApplicationStatus,
@@ -35,13 +37,20 @@ from jobbird.models import (
     StudentAvailability,
     VisaStatus,
 )
-from jobbird.runtime_config import RuntimeConfig
+from jobbird.runtime_config import (
+    DEFAULT_MODELS,
+    FeatureLLMOverride,
+    LLMConfig,
+    RuntimeConfig,
+    SourceOptions,
+)
 
 app = FastAPI(title="jobbird-server", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=["http://localhost:3000", "http://localhost:3001"],
+    allow_origin_regex=r"chrome-extension://.*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -51,6 +60,10 @@ _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 # In-memory session store for chat (cleared when server restarts)
 chat_sessions: dict[str, ChatSession] = {}
+
+# Single-flight lock for market-insight refresh — the call can take 30s+ and
+# each one burns API credits, so we serialize and let later callers wait.
+_insight_refresh_lock = asyncio.Lock()
 
 
 # ---------------------------------------------------------------------------
@@ -108,6 +121,7 @@ def _brief_payload(brief: Brief) -> dict[str, Any]:
         "today_action": brief.today_action,
         "linkedin_search": brief.linkedin_search,
         "top_roles": [_job_payload(j, i + 1) for i, j in enumerate(brief.top_roles)],
+        "all_roles": [_job_payload(j, i + 1) for i, j in enumerate(brief.all_roles)],
         "events": [_event_payload(e) for e in brief.events],
         "hackathons": [_hackathon_payload(h) for h in brief.hackathons],
     }
@@ -118,7 +132,7 @@ def _brief_payload(brief: Brief) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 _ENV_FILE = get_settings().project_root / ".env"
-_EDITABLE_ENV_KEYS = {"VAULT_PATH", "ANTHROPIC_API_KEY", "CLAUDE_MODEL", "LOG_LEVEL"}
+_EDITABLE_ENV_KEYS = {"VAULT_PATH", "PROFILE_PATH", "ANTHROPIC_API_KEY", "CLAUDE_MODEL", "LOG_LEVEL"}
 
 
 def _read_env_file() -> dict[str, str]:
@@ -163,6 +177,7 @@ _current_run: dict[str, Any] = {
     "exit_code": None,
     "log_lines": [],
     "error": None,
+    "proc": None,
 }
 
 
@@ -198,6 +213,7 @@ async def _do_run(dry_run: bool, sources: str | None, date_str: str | None) -> N
             stderr=asyncio.subprocess.STDOUT,
             cwd=str(get_settings().project_root),
         )
+        _current_run["proc"] = proc
         assert proc.stdout is not None
         async for raw_line in proc.stdout:
             _current_run["log_lines"].append(raw_line.decode(errors="replace").rstrip())
@@ -208,6 +224,7 @@ async def _do_run(dry_run: bool, sources: str | None, date_str: str | None) -> N
         _current_run["exit_code"] = -1
     finally:
         _current_run["running"] = False
+        _current_run["proc"] = None
 
 
 # ---------------------------------------------------------------------------
@@ -255,6 +272,44 @@ def run_history() -> list[dict[str, Any]]:
 # Runtime config — sources, scoring, filters
 # ---------------------------------------------------------------------------
 
+def _llm_payload(llm: LLMConfig, env_anthropic_key: str | None) -> dict[str, Any]:
+    """Serialize LLMConfig for the UI without leaking the raw API keys.
+
+    Each provider gets a ``_configured`` flag the UI shows as a status pill;
+    the persisted key value is only sent back as a length so the UI can render
+    a placeholder like ``•••• (40 chars)`` without holding the secret in
+    React state.
+    """
+    fallback_anthropic = bool(env_anthropic_key) and not llm.anthropic_api_key
+    return {
+        "default_provider": llm.default_provider,
+        "default_model": llm.default_model,
+        "default_models": DEFAULT_MODELS,
+        "ollama_host": llm.ollama_host,
+        "credentials": {
+            "anthropic": {
+                "configured": bool(llm.anthropic_api_key) or bool(env_anthropic_key),
+                "length": len(llm.anthropic_api_key),
+                "source": "env" if fallback_anthropic else ("runtime_config" if llm.anthropic_api_key else "none"),
+            },
+            "openai": {
+                "configured": bool(llm.openai_api_key) or bool(os.environ.get("OPENAI_API_KEY")),
+                "length": len(llm.openai_api_key),
+                "source": "runtime_config" if llm.openai_api_key else ("env" if os.environ.get("OPENAI_API_KEY") else "none"),
+            },
+            "gemini": {
+                "configured": bool(llm.gemini_api_key) or bool(os.environ.get("GEMINI_API_KEY")),
+                "length": len(llm.gemini_api_key),
+                "source": "runtime_config" if llm.gemini_api_key else ("env" if os.environ.get("GEMINI_API_KEY") else "none"),
+            },
+            "ollama": {"configured": True, "length": 0, "source": "runtime_config"},
+        },
+        "feature_overrides": {
+            k: v.model_dump(exclude_none=True) for k, v in llm.feature_overrides.items()
+        },
+    }
+
+
 @app.get("/api/config")
 def get_config() -> dict[str, Any]:
     settings = get_settings()
@@ -263,12 +318,15 @@ def get_config() -> dict[str, Any]:
     return {
         "env": {
             "vault_path": str(settings.vault_path),
-            "claude_model": settings.claude_model,
+            "profile_path": str(settings.profile_path) if settings.profile_path else None,
+            "claude_model": settings.claude_model,  # legacy; UI now reads llm.default_model
             "log_level": settings.log_level,
-            "anthropic_api_key_set": bool(settings.anthropic_api_key),
+            "anthropic_api_key_set": bool(settings.anthropic_api_key) or bool(config.llm.anthropic_api_key),
         },
         "raw_env": {k: v for k, v in env_vals.items() if k != "ANTHROPIC_API_KEY"},
+        "llm": _llm_payload(config.llm, settings.anthropic_api_key),
         "sources_enabled": config.sources_enabled,
+        "source_options": config.source_options.model_dump(),
         "scoring_weights": config.scoring_weights.model_dump(),
         "filter_rules": config.filter_rules.model_dump(),
         "role_targets": config.role_targets.model_dump(),
@@ -285,6 +343,8 @@ def patch_config(body: dict[str, Any]) -> dict[str, Any]:
     config = RuntimeConfig.load()
     if "sources_enabled" in body:
         config.sources_enabled.update(body["sources_enabled"])
+    if "source_options" in body:
+        config.source_options = _merge_source_options(config, body["source_options"])
     if "scoring_weights" in body:
         config.scoring_weights = config.scoring_weights.model_copy(
             update=body["scoring_weights"]
@@ -301,8 +361,48 @@ def patch_config(body: dict[str, Any]) -> dict[str, Any]:
                 status_code=400,
                 detail=f"Unknown availability '{body['student_availability']}'",
             )
+    if "llm" in body:
+        config.llm = _merge_llm_config(config.llm, body["llm"])
     RuntimeConfig.model_validate(config.model_dump()).save()
     return {"ok": True}
+
+
+def _merge_llm_config(existing: LLMConfig, patch: dict[str, Any]) -> LLMConfig:
+    """Apply a partial LLM patch from the UI.
+
+    API keys are only overwritten when the patch supplies a non-empty string —
+    sending an empty string is the explicit "clear this key" signal so the UI
+    can render placeholders without accidentally wiping credentials on save.
+    """
+    if not isinstance(patch, dict):
+        raise HTTPException(status_code=400, detail="llm must be an object")
+    data = existing.model_dump()
+    for key in ("default_provider", "default_model", "ollama_host"):
+        if key in patch and patch[key] is not None:
+            data[key] = patch[key]
+    # Credentials: distinguish "not in patch" from "explicitly cleared".
+    for key in ("anthropic_api_key", "openai_api_key", "gemini_api_key"):
+        if key in patch:
+            value = patch[key]
+            # ``None`` means "leave alone" (form didn't touch it). Empty string
+            # means "clear". Any other string overwrites.
+            if value is None:
+                continue
+            data[key] = str(value)
+    if "feature_overrides" in patch:
+        overrides_raw = patch["feature_overrides"] or {}
+        if not isinstance(overrides_raw, dict):
+            raise HTTPException(status_code=400, detail="feature_overrides must be an object")
+        overrides: dict[str, dict[str, Any]] = {}
+        for feature_key, val in overrides_raw.items():
+            if not isinstance(val, dict):
+                continue
+            # Drop empty / null fields so the override stays as "inherit".
+            cleaned = {k: v for k, v in val.items() if v}
+            if cleaned:
+                overrides[feature_key] = cleaned
+        data["feature_overrides"] = overrides
+    return LLMConfig.model_validate(data)
 
 
 @app.get("/api/sources")
@@ -317,6 +417,45 @@ def patch_sources(body: dict[str, bool]) -> dict[str, bool]:
     config = RuntimeConfig.model_validate(config.model_dump())
     config.save()
     return config.sources_enabled
+
+
+def _merge_source_options(config: RuntimeConfig, patch: dict[str, Any]) -> SourceOptions:
+    """Deep-merge a partial source_options patch onto the existing config.
+
+    Accepts ``{"deakin_talent": {"scrape_internships": false}}`` and only the
+    listed fields change — anything not mentioned is preserved.
+    """
+    if not isinstance(patch, dict):
+        raise HTTPException(status_code=400, detail="source_options must be an object")
+    current = config.source_options.model_dump()
+    for source_key, source_patch in patch.items():
+        if source_key not in current:
+            raise HTTPException(
+                status_code=400, detail=f"Unknown source_options key '{source_key}'"
+            )
+        if not isinstance(source_patch, dict):
+            raise HTTPException(
+                status_code=400,
+                detail=f"source_options.{source_key} must be an object",
+            )
+        current[source_key].update(source_patch)
+    try:
+        return SourceOptions.model_validate(current)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid source_options: {exc}") from exc
+
+
+@app.get("/api/source-options")
+def get_source_options() -> dict[str, Any]:
+    return RuntimeConfig.load().source_options.model_dump()
+
+
+@app.patch("/api/source-options")
+def patch_source_options(body: dict[str, Any]) -> dict[str, Any]:
+    config = RuntimeConfig.load()
+    config.source_options = _merge_source_options(config, body)
+    config.save()
+    return config.source_options.model_dump()
 
 
 @app.get("/api/scoring")
@@ -356,6 +495,7 @@ def get_role_targets() -> dict[str, Any]:
         "role_targets": config.role_targets.model_dump(),
         "student_availability": config.student_availability.value,
         "availability_options": [s.value for s in StudentAvailability],
+        "top_roles_count": config.top_roles_count,
     }
 
 
@@ -372,11 +512,20 @@ def patch_role_targets(body: dict[str, Any]) -> dict[str, Any]:
                 status_code=400,
                 detail=f"Unknown availability '{body['student_availability']}'",
             )
+    if "top_roles_count" in body:
+        try:
+            val = int(body["top_roles_count"])
+            if not (0 <= val <= 50):
+                raise ValueError
+            config.top_roles_count = val
+        except (ValueError, TypeError):
+            raise HTTPException(status_code=400, detail="top_roles_count must be an integer between 0 and 50 (0 = all)")
     config.save()
     return {
         "role_targets": config.role_targets.model_dump(),
         "student_availability": config.student_availability.value,
         "availability_options": [s.value for s in StudentAvailability],
+        "top_roles_count": config.top_roles_count,
     }
 
 
@@ -447,6 +596,20 @@ def run_status() -> dict[str, Any]:
         "log_lines": _current_run["log_lines"],
         "error": _current_run["error"],
     }
+
+
+@app.delete("/api/run")
+async def stop_run() -> dict[str, Any]:
+    if not _current_run["running"]:
+        raise HTTPException(status_code=409, detail="No run is in progress")
+    proc: asyncio.subprocess.Process | None = _current_run.get("proc")
+    if proc is not None:
+        proc.terminate()
+    _current_run["running"] = False
+    _current_run["exit_code"] = -1
+    _current_run["error"] = "Stopped by user"
+    _current_run["proc"] = None
+    return {"ok": True, "message": "Run stopped"}
 
 
 # ---------------------------------------------------------------------------
@@ -623,11 +786,118 @@ async def chat_endpoint(body: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Market insight — "what's the market actually doing for my role?"
+# ---------------------------------------------------------------------------
+
+
+def _insight_payload(insight: MarketInsight) -> dict[str, Any]:
+    return insight.model_dump(mode="json")
+
+
+def _latest_brief_jobs() -> list[JobPosting]:
+    """Source of keyword-frequency input. Empty list is fine — generator handles it."""
+    brief = store.latest_brief()
+    return list(brief.top_roles) if brief else []
+
+
+@app.get("/api/market-insight/latest")
+def market_insight_latest() -> dict[str, Any]:
+    insight = store.latest_insight()
+    if insight is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No market insight yet — POST /api/market-insight/refresh to generate one.",
+        )
+    return _insight_payload(insight)
+
+
+@app.get("/api/market-insight/{date_str}")
+def market_insight_by_date(date_str: str) -> dict[str, Any]:
+    if not _DATE_RE.match(date_str):
+        raise HTTPException(status_code=400, detail="Date must be YYYY-MM-DD")
+    insight = store.load_insight(date.fromisoformat(date_str))
+    if insight is None:
+        raise HTTPException(status_code=404, detail=f"No market insight for {date_str}")
+    return _insight_payload(insight)
+
+
+@app.post("/api/market-insight/refresh")
+async def market_insight_refresh() -> dict[str, Any]:
+    """Generate a fresh insight for today and persist it.
+
+    Single-flight: concurrent callers share the same run rather than racing.
+    """
+    if _insight_refresh_lock.locked():
+        # Wait for the in-flight one to finish, then return its result.
+        async with _insight_refresh_lock:
+            insight = store.latest_insight()
+        if insight is None:
+            raise HTTPException(status_code=500, detail="Refresh completed but no insight was persisted")
+        return _insight_payload(insight)
+
+    async with _insight_refresh_lock:
+        config = RuntimeConfig.load()
+        today = date.today()
+        jobs = _latest_brief_jobs()
+        # The Anthropic SDK is sync — push to a worker thread so we don't
+        # block the event loop for the 20-40s the web_search loop can take.
+        insight = await asyncio.to_thread(
+            market_insight.generate_market_insight,
+            target_date=today,
+            jobs_for_frequency=jobs,
+            config=config,
+        )
+        store.save_insight(insight)
+    return _insight_payload(insight)
+
+
+@app.post("/api/market-insight/ask")
+async def market_insight_ask(body: dict[str, Any]) -> dict[str, Any]:
+    question = (body or {}).get("question", "").strip()
+    if not question:
+        raise HTTPException(status_code=400, detail="question is required")
+    if len(question) > 500:
+        raise HTTPException(status_code=400, detail="question must be ≤500 characters")
+
+    config = RuntimeConfig.load()
+    context = store.latest_insight()
+    answer = await asyncio.to_thread(
+        market_insight.ask_market,
+        question,
+        context=context,
+        config=config,
+    )
+    return answer.model_dump(mode="json")
+
+
+# ---------------------------------------------------------------------------
+# Cookie sync (browser extension)
+# ---------------------------------------------------------------------------
+
+@app.post("/api/cookies")
+def post_cookies(body: dict[str, Any]) -> dict[str, Any]:
+    site = body.get("site", "")
+    if site not in cookie_store.VALID_SITES:
+        raise HTTPException(status_code=400, detail=f"Unknown site '{site}'. Valid: {sorted(cookie_store.VALID_SITES)}")
+    cookies = body.get("cookies", [])
+    if not isinstance(cookies, list):
+        raise HTTPException(status_code=400, detail="cookies must be a list")
+    cookie_store.set_cookies(site, cookies)
+    return {"ok": True, "site": site, "count": len(cookies)}
+
+
+@app.get("/api/cookies/status")
+def get_cookies_status() -> dict[str, bool]:
+    return cookie_store.status()
+
+
+# ---------------------------------------------------------------------------
 # Entrypoint
 # ---------------------------------------------------------------------------
 
 def run_server() -> None:
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    port = int(os.environ.get("JOBBIRD_PORT", "8002"))
+    uvicorn.run(app, host="0.0.0.0", port=port)
 
 
 if __name__ == "__main__":

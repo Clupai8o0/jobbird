@@ -8,7 +8,7 @@ export default function HackathonCard({ hackathon }: { hackathon: Hackathon }) {
       : hackathon.start_date || ''
 
   return (
-    <div className="bg-surface border border-hairline rounded-lg p-4 hover:border-hairline-strong transition-colors">
+    <div className="bg-surface-card border border-hairline rounded-lg p-4 lift hover:border-brand-ochre anim-fade-up">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-ink leading-snug">{hackathon.title}</p>

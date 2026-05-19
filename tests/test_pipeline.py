@@ -91,4 +91,5 @@ async def test_build_brief_with_no_sources_produces_empty_brief():
     assert brief.roles_before_filter == 0
     assert brief.roles_after_filter == 0
     assert brief.top_roles == []
+    assert brief.all_roles == []
     assert brief.runtime_seconds >= 0

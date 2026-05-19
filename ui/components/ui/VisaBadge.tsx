@@ -23,7 +23,7 @@ export default function VisaBadge({ status }: { status: VisaStatus }) {
     case 'unclear':
     default:
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface-card text-ash">
+        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-surface-strong text-mute">
           ?
         </span>
       )

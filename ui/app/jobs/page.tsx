@@ -27,9 +27,11 @@ import VisaBadge from '@/components/ui/VisaBadge'
 import Badge from '@/components/ui/Badge'
 import LoadingSpinner from '@/components/ui/LoadingSpinner'
 import EmptyState from '@/components/ui/EmptyState'
+import PillTab from '@/components/ui/PillTab'
 
 type Filter = 'All' | 'High Score' | 'Visa Friendly' | 'Remote' | string
 type SortKey = 'Score' | 'Company' | 'Posted'
+type View = 'Top' | 'All'
 
 interface SortableJobCardProps {
   job: Job
@@ -175,7 +177,13 @@ const SOURCES = ['indeed', 'seek', 'deakin_talent', 'employer_pages', 'gradconne
 
 export default function JobsPage() {
   const { data, loading, error } = useApiData(getLatestBrief)
-  const allJobs = useMemo(() => data?.top_roles ?? [], [data])
+  const [view, setView] = useState<View>('All')
+  const topRoles = useMemo(() => data?.top_roles ?? [], [data])
+  const allRoles = useMemo(() => data?.all_roles ?? [], [data])
+  const allJobs = useMemo(
+    () => (view === 'Top' ? topRoles : allRoles),
+    [view, topRoles, allRoles]
+  )
   const [jobs, setJobs] = useState<Job[]>([])
   const [filter, setFilter] = useState<Filter>('All')
   const [sort, setSort] = useState<SortKey>('Score')
@@ -248,8 +256,16 @@ export default function JobsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-xl font-semibold text-ink">
-          Top Roles
-          <span className="ml-2 text-sm font-normal text-mute">({jobs.length})</span>
+          {view === 'Top' ? 'Top Roles' : 'All Scraped Jobs'}
+          <span className="ml-2 text-sm font-normal text-mute">
+            ({jobs.length}
+            {view === 'Top' && allRoles.length > jobs.length
+              ? ` of ${allRoles.length} total`
+              : view === 'All' && allRoles.length !== jobs.length
+              ? ` of ${allRoles.length}`
+              : ''}
+            )
+          </span>
         </h1>
         <div className="flex items-center gap-2">
           <span className="text-xs text-ash">Sort:</span>
@@ -265,14 +281,23 @@ export default function JobsPage() {
         </div>
       </div>
 
+      {/* View toggle: Top vs All */}
+      <div className="mb-4">
+        <PillTab
+          tabs={['Top', 'All']}
+          active={view}
+          onChange={(v) => setView(v as View)}
+        />
+      </div>
+
       {/* Filter pills */}
       <div className="flex items-center gap-2 mb-4 flex-wrap">
         {filterPills.map((f) => (
           <button
             key={f}
-            onClick={() => setFilter(f)}
+            onClick={() => { setFilter(f); if (f === 'All') setSourceFilter('') }}
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-              filter === f && !sourceFilter
+              filter === f
                 ? 'bg-surface-elevated text-ink'
                 : 'text-mute hover:text-body'
             }`}

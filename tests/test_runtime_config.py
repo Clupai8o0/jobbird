@@ -3,7 +3,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from jobbird.models import SourceName
-from jobbird.runtime_config import FilterRules, RuntimeConfig, ScoringWeights
+from jobbird.runtime_config import (
+    DeakinTalentOptions,
+    FilterRules,
+    RuntimeConfig,
+    ScoringWeights,
+    SourceOptions,
+)
 
 
 def test_defaults_cover_every_source():
@@ -68,3 +74,35 @@ def test_enabled_source_names_respects_toggles():
     enabled = config.enabled_source_names()
     assert "indeed" not in enabled and "meetup" not in enabled
     assert "seek" in enabled
+
+
+def test_source_options_default_deakin_categories():
+    # Jobs + internships ship enabled out-of-the-box; student-jobs is scaffolded
+    # off because the section hasn't launched on DeakinTalent yet.
+    opts = SourceOptions().deakin_talent
+    assert opts.scrape_jobs is True
+    assert opts.scrape_internships is True
+    assert opts.scrape_student_jobs is False
+
+
+def test_source_options_round_trip(tmp_path: Path):
+    path = tmp_path / "runtime_config.json"
+    config = RuntimeConfig()
+    config.source_options.deakin_talent.scrape_student_jobs = True
+    config.source_options.deakin_talent.internships_query = "?searchType=internship"
+    config.save(path)
+
+    reloaded = RuntimeConfig.load(path)
+    dt = reloaded.source_options.deakin_talent
+    assert dt.scrape_student_jobs is True
+    assert dt.internships_query == "?searchType=internship"
+    # Defaults still present for fields we didn't touch.
+    assert dt.jobs_query == DeakinTalentOptions().jobs_query
+
+
+def test_partial_file_fills_source_options(tmp_path: Path):
+    # A file with no source_options block should still produce defaults.
+    path = tmp_path / "runtime_config.json"
+    path.write_text("{}")
+    config = RuntimeConfig.load(path)
+    assert config.source_options.deakin_talent == DeakinTalentOptions()

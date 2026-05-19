@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>jobbird — your daily job brief, on your laptop</title>
+  <meta name="description" content="An open-source, local-first daily job brief and application tracker. Runs on your machine. Scrapes job boards, filters, ranks with Claude, and writes a single markdown brief." />
+  <meta name="theme-color" content="#fffaf0" />
+  <meta name="color-scheme" content="light" />
+
+  <link rel="icon" type="image/png" href="./assets/logo-bird-tiny.png" />
+  <link rel="apple-touch-icon" href="./assets/logo-bird.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ────────────────────────── Top nav ─────────────────────────── -->
+  <header class="nav">
+    <a class="nav__brand" href="#top" aria-label="jobbird home">
+      <img src="./assets/logo-bird.webp" alt="" class="nav__logo" width="36" height="36" />
+      <span class="nav__wordmark">jobbird</span>
+    </a>
+
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#features" class="link-underline">Features</a>
+      <a href="#how" class="link-underline">How it works</a>
+      <a href="#local" class="link-underline">Local-first</a>
+      <a href="https://github.com/clupai8o0/jobbird" target="_blank" rel="noopener" class="link-underline">GitHub</a>
+    </nav>
+
+    <div class="nav__cluster">
+      <a class="btn btn--primary nav__cta" href="https://github.com/clupai8o0/jobbird" target="_blank" rel="noopener">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.18-3.1-.12-.29-.51-1.45.11-3.03 0 0 .97-.31 3.18 1.18a11.04 11.04 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.24 2.74.12 3.03.74.81 1.18 1.84 1.18 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56C20.21 21.39 23.5 17.08 23.5 12 23.5 5.65 18.35.5 12 .5z"/>
+        </svg>
+        <span>Star on GitHub</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ─────────────────────────── Hero ─────────────────────────── -->
+    <section class="hero">
+      <div class="hero__blob hero__blob--pink"></div>
+      <div class="hero__blob hero__blob--ochre"></div>
+      <div class="hero__inner">
+        <div class="hero__copy">
+          <span class="badge-pill">
+            <span class="badge-pill__dot"></span>
+            Open source · runs locally
+          </span>
+          <h1 class="display-xl">
+            Your daily job brief,<br />
+            <span class="hero__accent">on your laptop.</span>
+          </h1>
+          <p class="hero__lede">
+            jobbird scrapes job boards every morning, filters out the noise, ranks
+            what's left, and writes a single markdown brief to your notes —
+            never to a server you don't own.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--lg" href="https://github.com/clupai8o0/jobbird" target="_blank" rel="noopener">
+              Clone on GitHub
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </a>
+            <a class="btn btn--secondary btn--lg" href="#how">See how it works</a>
+          </div>
+          <ul class="hero__marquee">
+            <li>Indeed</li>
+            <li>Seek</li>
+            <li>DeakinTalent</li>
+            <li>Meetup</li>
+            <li>Eventbrite</li>
+          </ul>
+        </div>
+
+        <div class="hero__art">
+          <div class="hero__art-stage">
+            <picture>
+              <source srcset="./assets/illus-search.webp" type="image/webp" />
+              <img src="./assets/illus-search.png" alt="A clay illustration of a person searching for jobs on a laptop" width="560" height="560" />
+            </picture>
+          </div>
+          <div class="hero__chip hero__chip--top">
+            <span class="hero__chip-dot" style="background:var(--brand-mint)"></span>
+            <span><strong>17</strong> roles · today</span>
+          </div>
+          <div class="hero__chip hero__chip--bottom">
+            <span class="hero__chip-dot" style="background:var(--brand-pink)"></span>
+            <span>Top 5 ranked</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────── Features ─────────────────────── -->
+    <section id="features" class="features">
+      <div class="section__heading">
+        <span class="eyebrow">Features</span>
+        <h2 class="display-lg">Built for one daily ritual.</h2>
+        <p class="section__lede">
+          Discovery in the morning, decisions in the afternoon, tracking through
+          the week. Five surfaces, one source of truth.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card feature-card--pink">
+          <div class="feature-card__art-frame">
+            <picture>
+              <source srcset="./assets/illus-filter.webp" type="image/webp" />
+              <img src="./assets/illus-filter.png" alt="" loading="lazy" />
+            </picture>
+          </div>
+          <div class="feature-card__copy">
+            <span class="feature-card__tag">Filter</span>
+            <h3 class="feature-card__title">Drop the obvious-nos</h3>
+            <p class="feature-card__body">
+              Skip WordPress jobs, citizen-only roles, wrong-city listings, and
+              anything already in your applications log — before scoring runs.
+            </p>
+          </div>
+        </article>
+
+        <article class="feature-card feature-card--teal">
+          <div class="feature-card__art-frame">
+            <picture>
+              <source srcset="./assets/illus-rank.webp" type="image/webp" />
+              <img src="./assets/illus-rank.png" alt="" loading="lazy" />
+            </picture>
+          </div>
+          <div class="feature-card__copy">
+            <span class="feature-card__tag feature-card__tag--on-dark">Rank</span>
+            <h3 class="feature-card__title">Score 0–100 with Claude</h3>
+            <p class="feature-card__body">
+              Survivors get scored across recency, visa clarity, grad-fit, remote,
+              and target-employer signal. Claude writes one-line fit notes.
+            </p>
+          </div>
+        </article>
+
+        <article class="feature-card feature-card--lavender">
+          <div class="feature-card__art-frame">
+            <picture>
+              <source srcset="./assets/illus-chat.webp" type="image/webp" />
+              <img src="./assets/illus-chat.png" alt="" loading="lazy" />
+            </picture>
+          </div>
+          <div class="feature-card__copy">
+            <span class="feature-card__tag">Chat</span>
+            <h3 class="feature-card__title">Ask your brief anything</h3>
+            <p class="feature-card__body">
+              A chat panel sits over today's brief — query it, drill into roles,
+              ask why this one over that one without leaving the dashboard.
+            </p>
+          </div>
+        </article>
+
+        <article class="feature-card feature-card--peach">
+          <div class="feature-card__art-frame">
+            <picture>
+              <source srcset="./assets/illus-tracker.webp" type="image/webp" />
+              <img src="./assets/illus-tracker.png" alt="" loading="lazy" />
+            </picture>
+          </div>
+          <div class="feature-card__copy">
+            <span class="feature-card__tag">Track</span>
+            <h3 class="feature-card__title">Move roles through the pipeline</h3>
+            <p class="feature-card__body">
+              One click moves a role from brief → tracker. Pipeline stages,
+              history, notes — saved to <code>data/tracker.json</code>, never the cloud.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ─────────────────────── How it works ─────────────────────── -->
+    <section id="how" class="how">
+      <div class="section__heading">
+        <span class="eyebrow">How it works</span>
+        <h2 class="display-lg">Four steps, once a day.</h2>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="step__num">01</span>
+          <div class="step__line"></div>
+          <h3 class="step__title">Scrape</h3>
+          <p>Indeed, Seek, DeakinTalent, target-employer pages, Meetup, Eventbrite.</p>
+        </li>
+        <li class="step">
+          <span class="step__num">02</span>
+          <div class="step__line"></div>
+          <h3 class="step__title">Filter</h3>
+          <p>Out: non-SWE titles, citizen-only roles, wrong city, already-tracked.</p>
+        </li>
+        <li class="step">
+          <span class="step__num">03</span>
+          <div class="step__line"></div>
+          <h3 class="step__title">Rank</h3>
+          <p>Score 0–100. Pick the top 5. Claude writes a one-line fit note for each.</p>
+        </li>
+        <li class="step">
+          <span class="step__num">04</span>
+          <h3 class="step__title">Write</h3>
+          <p>One brief, one markdown file, dropped into today's daily note.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ─────────────────────── Local-first ─────────────────────── -->
+    <section id="local" class="local">
+      <div class="local__card">
+        <div class="local__copy">
+          <span class="eyebrow eyebrow--on-dark">
+            <span class="status-dot status-dot--mint"></span>
+            Local-first
+          </span>
+          <h2 class="display-md local__title">Runs on your machine. Always.</h2>
+          <p class="local__lede">
+            jobbird is a CLI + a Next.js dashboard that talks to a FastAPI server
+            on <code>localhost</code>. No hosted version. No tracker account.
+            No sync. You clone it, you run it, you own everything it produces.
+          </p>
+          <ul class="local__features">
+            <li><span class="check">✓</span> Your data never leaves your machine</li>
+            <li><span class="check">✓</span> Markdown briefs in your Obsidian vault</li>
+            <li><span class="check">✓</span> JSON tracker, queryable by every CLI you trust</li>
+          </ul>
+        </div>
+
+        <div class="local__terminal">
+          <div class="terminal__chrome">
+            <span class="terminal__dot" style="background:#ff5f57"></span>
+            <span class="terminal__dot" style="background:#febc2e"></span>
+            <span class="terminal__dot" style="background:#28c840"></span>
+            <span class="terminal__label">~/dev/jobbird — zsh</span>
+          </div>
+          <pre class="terminal__body"><code><span class="t-mute">$</span> <span class="t-cmd">brew install uv</span>
+<span class="t-mute">$</span> <span class="t-cmd">git clone https://github.com/clupai8o0/jobbird</span>
+<span class="t-mute">$</span> <span class="t-cmd">cd jobbird</span>
+<span class="t-mute">$</span> <span class="t-cmd">./scripts/install_macos.sh</span>
+<span class="t-ok">  ✓ env created</span>
+<span class="t-ok">  ✓ deps installed</span>
+<span class="t-mute">$</span> <span class="t-cmd">uv run python -m jobbird</span>
+<span class="t-info">  → 17 roles found, 5 ranked</span>
+<span class="t-info">  → brief written to vault</span>
+<span class="t-mute">$</span> <span class="t-cursor">▍</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────── CTA band ─────────────────────── -->
+    <section class="cta">
+      <div class="cta__inner">
+        <img class="cta__mascot" src="./assets/logo-bird.webp" alt="" width="96" height="96" />
+        <h2 class="display-lg cta__title">Stop refreshing<br />job boards.</h2>
+        <p class="cta__lede">One brief in the morning. The rest of your day, back.</p>
+        <div class="cta__actions">
+          <a class="btn btn--primary btn--lg" href="https://github.com/clupai8o0/jobbird" target="_blank" rel="noopener">
+            Get jobbird on GitHub
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </a>
+        </div>
+        <p class="cta__sub">MIT licensed · Built for one, shared with anyone.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ─────────────────────────── Footer ─────────────────────────── -->
+  <footer class="footer">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <img src="./assets/logo-bird-tiny.png" alt="" width="28" height="28" />
+        <span>jobbird</span>
+      </div>
+      <p class="footer__line">
+        Open source · MIT · Built for one person, shared with anyone who wants it.
+      </p>
+      <div class="footer__links">
+        <a href="https://github.com/clupai8o0/jobbird" target="_blank" rel="noopener" class="link-underline">GitHub</a>
+        <a href="https://github.com/clupai8o0/jobbird/issues" target="_blank" rel="noopener" class="link-underline">Issues</a>
+        <a href="https://github.com/clupai8o0/jobbird#readme" target="_blank" rel="noopener" class="link-underline">README</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
