@@ -22,6 +22,7 @@ import { GripVertical, ExternalLink, Briefcase, Plus, Check } from 'lucide-react
 import { getLatestBrief, trackJob } from '@/lib/api'
 import { useApiData } from '@/lib/hooks'
 import type { Job } from '@/lib/types'
+import { ACTIVE_SOURCES } from '@/lib/features'
 import ScoreBadge from '@/components/ui/ScoreBadge'
 import VisaBadge from '@/components/ui/VisaBadge'
 import Badge from '@/components/ui/Badge'
@@ -173,21 +174,20 @@ function SortableJobCard({ job, rank }: SortableJobCardProps) {
   )
 }
 
-const SOURCES = ['indeed', 'seek', 'deakin_talent', 'employer_pages', 'gradconnection']
-
 export default function JobsPage() {
   const { data, loading, error } = useApiData(getLatestBrief)
   const [view, setView] = useState<View>('All')
   const topRoles = useMemo(() => data?.top_roles ?? [], [data])
   const allRoles = useMemo(() => data?.all_roles ?? [], [data])
-  const allJobs = useMemo(
-    () => (view === 'Top' ? topRoles : allRoles),
-    [view, topRoles, allRoles]
-  )
+  // Scope the whole page to the sources we've switched on (Deakin Talent only
+  // for now) so stale jobs from older briefs don't leak in. See @/lib/features.
+  const allJobs = useMemo(() => {
+    const source = view === 'Top' ? topRoles : allRoles
+    return source.filter((j) => ACTIVE_SOURCES.includes(j.source))
+  }, [view, topRoles, allRoles])
   const [jobs, setJobs] = useState<Job[]>([])
   const [filter, setFilter] = useState<Filter>('All')
   const [sort, setSort] = useState<SortKey>('Score')
-  const [sourceFilter, setSourceFilter] = useState<string>('')
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -205,14 +205,13 @@ export default function JobsPage() {
         (j) => j.visa_status === 'accepts_485' || j.visa_status === 'international_supported'
       )
     if (filter === 'Remote') filtered = filtered.filter((j) => j.remote_friendly)
-    if (sourceFilter) filtered = filtered.filter((j) => j.source === sourceFilter)
 
     // Sort
     if (sort === 'Score') filtered.sort((a, b) => b.score - a.score)
     if (sort === 'Company') filtered.sort((a, b) => a.company.localeCompare(b.company))
 
     setJobs(filtered)
-  }, [filter, sort, sourceFilter, allJobs])
+  }, [filter, sort, allJobs])
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
@@ -247,9 +246,6 @@ export default function JobsPage() {
   }
 
   const filterPills = ['All', 'High Score', 'Visa Friendly', 'Remote']
-  const activeSourcesInData = Array.from(new Set(allJobs.map((j) => j.source))).filter((s) =>
-    SOURCES.includes(s)
-  )
 
   return (
     <div className="p-6 max-w-4xl">
@@ -295,7 +291,7 @@ export default function JobsPage() {
         {filterPills.map((f) => (
           <button
             key={f}
-            onClick={() => { setFilter(f); if (f === 'All') setSourceFilter('') }}
+            onClick={() => setFilter(f)}
             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
               filter === f
                 ? 'bg-surface-elevated text-ink'
@@ -305,24 +301,6 @@ export default function JobsPage() {
             {f}
           </button>
         ))}
-        {activeSourcesInData.length > 0 && (
-          <>
-            <span className="w-px h-4 bg-hairline mx-1" />
-            {activeSourcesInData.map((s) => (
-              <button
-                key={s}
-                onClick={() => setSourceFilter(sourceFilter === s ? '' : s)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-                  sourceFilter === s
-                    ? 'bg-surface-elevated text-ink'
-                    : 'text-mute hover:text-body'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </>
-        )}
       </div>
 
       {/* Job List */}

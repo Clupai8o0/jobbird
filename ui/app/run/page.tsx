@@ -28,7 +28,10 @@ function getLineColor(line: string): string {
 }
 
 export default function RunPage() {
-  const [selectedSources, setSelectedSources] = useState<string[]>([...ALL_SOURCES])
+  // Default to Deakin Talent only — the current single-source scope. Other
+  // sources are still selectable here, but start unchecked so a Run from the
+  // dashboard doesn't silently widen scope. See @/lib/features ACTIVE_SOURCES.
+  const [selectedSources, setSelectedSources] = useState<string[]>(['deakin_talent'])
   const [dryRun, setDryRun] = useState(false)
   const [dateOverride, setDateOverride] = useState('')
   const [status, setStatus] = useState<RunStatus | null>(null)

@@ -129,10 +129,10 @@ input[type="range"] {
   background: transparent;
   cursor: pointer;
 }
-input[type="range"]::-webkit-slider-track {
+input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--muted-soft);
+  background: var(--muted);
 }
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -148,7 +148,7 @@ input[type="range"]::-webkit-slider-thumb {
 input[type="range"]::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--muted-soft);
+  background: var(--muted);
 }
 input[type="range"]::-moz-range-thumb {
   width: 16px;

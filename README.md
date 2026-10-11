@@ -17,7 +17,7 @@ Once per day:
 4. Picks the top 5, asks Claude for one-line fit notes + a single "today's action" sentence.
 5. Writes `~/brain/50-journal/daily/YYYY-MM-DD-job-brief.md` and adds a pointer line to today's daily note.
 
-LinkedIn is **never** scraped — the brief instead generates a manual LinkedIn search URL to click.
+LinkedIn is sourced through Apify actors (`harvestapi/linkedin-*`) rather than a direct scrape — no cookies and no logged-in session, so there's no LinkedIn account at risk. The brief also generates a manual LinkedIn search URL to click.
 
 ## Job tracker
 
@@ -134,7 +134,7 @@ Two Claude API calls per run (Sonnet-tier, short prompts). One run ≈ AU$0.01. 
 ## Don't
 
 - Don't add auto-apply. Hard rule. The tracker records *your* status changes — it never submits anything.
-- Don't add LinkedIn scraping. It's the one site where their tooling is good enough to ban you and break the cron.
+- Don't scrape LinkedIn directly. Use the Apify actors — they run without cookies or a logged-in session, so there's no account to ban and nothing to break the cron.
 - Keep the database surface small. The vault stays the source of truth for discovery; `data/tracker.json` is the *only* mutable database, and it holds nothing the brief pipeline reads.
 - Don't add a learning layer until there are at least 3 months of brief data to learn from.
 

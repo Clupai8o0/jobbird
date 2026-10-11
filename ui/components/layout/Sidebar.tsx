@@ -18,20 +18,23 @@ import {
 } from 'lucide-react'
 import { getHealth } from '@/lib/api'
 import { SIDEBAR_WIDTH } from '@/lib/constants'
+import { features } from '@/lib/features'
 import ThemeToggle from '@/components/ui/ThemeToggle'
 
+// Each item is gated by a flag in @/lib/features. Hidden items stay listed here
+// so the rollout order is visible — flip the flag to surface one.
 const navItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard, accent: 'var(--brand-pink)' },
-  { href: '/jobs', label: 'Jobs', icon: Briefcase, accent: 'var(--brand-peach)' },
-  { href: '/tracker', label: 'Tracker', icon: ListChecks, accent: 'var(--brand-mint)' },
-  { href: '/events', label: 'Events', icon: Calendar, accent: 'var(--brand-lavender)' },
-  { href: '/sources', label: 'Sources', icon: Plug, accent: 'var(--brand-coral)' },
-  { href: '/parameters', label: 'Parameters', icon: SlidersHorizontal, accent: 'var(--brand-ochre)' },
-  { href: '/history', label: 'History', icon: BarChart2, accent: 'var(--brand-lavender)' },
-  { href: '/run', label: 'Run', icon: Play, accent: 'var(--brand-pink)' },
-  { href: '/chat', label: 'Chat', icon: MessageSquare, accent: 'var(--brand-mint)' },
-  { href: '/insights', label: 'Insights', icon: TrendingUp, accent: 'var(--brand-peach)' },
-]
+  { href: '/', label: 'Dashboard', icon: LayoutDashboard, accent: 'var(--brand-pink)', show: features.dashboard },
+  { href: '/jobs', label: 'Jobs', icon: Briefcase, accent: 'var(--brand-peach)', show: features.jobs },
+  { href: '/tracker', label: 'Tracker', icon: ListChecks, accent: 'var(--brand-mint)', show: features.tracker },
+  { href: '/events', label: 'Events', icon: Calendar, accent: 'var(--brand-lavender)', show: features.events },
+  { href: '/sources', label: 'Sources', icon: Plug, accent: 'var(--brand-coral)', show: features.sources },
+  { href: '/parameters', label: 'Parameters', icon: SlidersHorizontal, accent: 'var(--brand-ochre)', show: features.parameters },
+  { href: '/history', label: 'History', icon: BarChart2, accent: 'var(--brand-lavender)', show: features.history },
+  { href: '/run', label: 'Run', icon: Play, accent: 'var(--brand-pink)', show: features.run },
+  { href: '/chat', label: 'Chat', icon: MessageSquare, accent: 'var(--brand-mint)', show: features.chat },
+  { href: '/insights', label: 'Insights', icon: TrendingUp, accent: 'var(--brand-peach)', show: features.insights },
+].filter((item) => item.show)
 
 export default function Sidebar() {
   const pathname = usePathname()
