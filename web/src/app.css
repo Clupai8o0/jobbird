@@ -1,0 +1,249 @@
+:root {
+  --bg: #f7f7f5;
+  --card: #fff;
+  --text: #1d1d1b;
+  --dim: #6b6b66;
+  --line: #e2e2dc;
+  --yes: #1f7a4a;
+  --no: #b3402e;
+  --accent: #3559c7;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --card: #20201e;
+    --text: #ececE8;
+    --dim: #9a9a94;
+    --line: #34342f;
+    --accent: #8aa4ff;
+  }
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+h1 {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+
+h2 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+
+h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+
+a {
+  color: var(--accent);
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+.small {
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.card,
+.checkin,
+.yeses,
+.empty {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+
+.checkin {
+  border-color: var(--accent);
+}
+
+.checkin button {
+  margin-right: 8px;
+}
+
+.wild {
+  color: #9b3fb5;
+  font-weight: 600;
+}
+
+.company {
+  color: var(--dim);
+}
+
+.score b {
+  display: inline-block;
+  min-width: 2.2em;
+  text-align: center;
+  border-radius: 6px;
+  padding: 0 4px;
+  margin-right: 6px;
+  background: var(--line);
+}
+
+.score b.high {
+  background: var(--yes);
+  color: #fff;
+}
+
+.score b.mid {
+  background: #c98a17;
+  color: #fff;
+}
+
+.desc {
+  white-space: pre-wrap;
+  color: var(--dim);
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 8px;
+}
+
+button {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.yes {
+  background: var(--yes);
+  border-color: var(--yes);
+  color: #fff;
+}
+
+button.no {
+  background: var(--no);
+  border-color: var(--no);
+  color: #fff;
+}
+
+button.quiet {
+  color: var(--dim);
+}
+
+button.link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0 4px;
+  font-size: 14px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.actions button {
+  flex: 1;
+  padding: 12px;
+  font-size: 17px;
+}
+
+.answer input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.chip.on {
+  background: var(--no);
+  border-color: var(--no);
+  color: #fff;
+}
+
+kbd {
+  font-size: 12px;
+  opacity: 0.7;
+  margin-left: 4px;
+}
+
+.saved {
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.status p {
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.err {
+  color: var(--no);
+}
+
+.yeses ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+}
+
+.yeses li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.yeses li button {
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.files a {
+  margin-right: 10px;
+  font-size: 14px;
+}

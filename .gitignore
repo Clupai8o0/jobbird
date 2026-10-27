@@ -4,14 +4,11 @@ __pycache__/
 .env
 logs/
 data/
-runtime_config.json
 .pytest_cache/
 .ruff_cache/
 dist/
 build/
 *.egg-info/
 .DS_Store
+AGENTS.md
 node_modules/
-ui/node_modules/
-.next/
-ui/.next/

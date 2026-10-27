@@ -1,70 +1,100 @@
+"""Settings: secrets from .env, preferences from jobbird.toml."""
+
 from __future__ import annotations
 
+import os
+import tomllib
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-_PROJECT_ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        extra="ignore",
+def load_dotenv(path: Path) -> None:
+    """Put KEY=VALUE lines from ``path`` into os.environ without overriding real env vars."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+@dataclass
+class SearchPrefs:
+    titles: list[str]
+    locations: list[str]
+    posted_limit: str = "week"
+    max_items: int = 25
+    experience_levels: list[str] = field(default_factory=list)
+    workplace_types: list[str] = field(default_factory=list)
+    employment_types: list[str] = field(default_factory=list)
+    easy_apply_only: bool = False
+
+
+@dataclass
+class PeoplePrefs:
+    titles: list[str] = field(default_factory=list)
+    max_items: int = 10
+    same_location: bool = True
+
+
+@dataclass
+class LLMPrefs:
+    provider: str = "anthropic"
+    model: str = "claude-haiku-5-5"
+    effort: str = ""  # anthropic: low / medium / high; "" uses the model's default
+
+
+# Model test (14 Oct 2026): Opus 5.5 at its default effort wrote the best and truest CVs (about $0.12 each);
+# Haiku 5.5 ranked jobs best and cheapest, so [llm] stays on Haiku.
+CV_MODEL = "claude-opus-5-5"
+
+
+@dataclass
+class BudgetPrefs:
+    monthly_usd: float = 10.0
+    warn_at: float = 0.8  # share of monthly_usd
+
+
+@dataclass
+class Config:
+    search: SearchPrefs
+    people: PeoplePrefs
+    llm: LLMPrefs
+    cv: LLMPrefs
+    budget: BudgetPrefs
+    apify_token: str
+    profile_path: Path | None
+    db_path: Path
+    taste_path: Path
+    facts_path: Path
+
+    def profile_text(self) -> str:
+        if self.profile_path and self.profile_path.exists():
+            return self.profile_path.read_text()
+        return ""
+
+
+def load(root: Path = ROOT) -> Config:
+    load_dotenv(root / ".env")
+    raw = tomllib.loads((root / "jobbird.toml").read_text())
+    profile = os.environ.get("PROFILE_PATH")
+    search, people = SearchPrefs(**raw["search"]), PeoplePrefs(**raw.get("people", {}))
+    # 0 means "no limit" to the actors, which the budget check can't price.
+    if search.max_items < 1 or people.max_items < 1:
+        raise ValueError("max_items in jobbird.toml must be 1 or more")
+    return Config(
+        search=search,
+        people=people,
+        llm=LLMPrefs(**raw.get("llm", {})),
+        cv=LLMPrefs(**{"model": CV_MODEL, **raw.get("cv", {})}),
+        budget=BudgetPrefs(**raw.get("budget", {})),
+        apify_token=os.environ.get("APIFY_TOKEN", ""),
+        profile_path=Path(profile).expanduser() if profile else None,
+        db_path=Path(os.environ.get("JOBBIRD_DB") or root / "data" / "jobbird.db"),
+        taste_path=Path(os.environ.get("JOBBIRD_TASTE") or root / "data" / "taste.md"),
+        facts_path=Path(os.environ.get("JOBBIRD_FACTS") or root / "data" / "facts.md"),
     )
-
-    vault_path: Path = Field(default=Path.home() / "brain")
-    profile_path: Path | None = Field(default=None)
-
-    @field_validator("profile_path", mode="before")
-    @classmethod
-    def _empty_str_is_none(cls, v: object) -> object:
-        return None if v == "" else v
-    anthropic_api_key: str | None = None
-    claude_model: str = "claude-sonnet-4-6"
-    log_level: str = "INFO"
-
-    # Keychain identifiers. Renamed from "job-brief-scraper" with the jobbird
-    # rename — re-run scripts/refresh_deakin_cookie.py to store the cookie here.
-    keychain_service: str = "jobbird"
-    deakin_cookie_key: str = "deakin_talent_session"
-    linkedin_li_at_key: str = "linkedin_li_at"
-    linkedin_jsessionid_key: str = "linkedin_jsessionid"
-
-    # Scraping behaviour
-    request_delay_min_seconds: float = 3.0
-    request_delay_max_seconds: float = 8.0
-    request_timeout_seconds: float = 30.0
-
-    # Project-local artifact directories. Fields (not properties) so tests can
-    # point them at a tmp_path; default to the repo root.
-    logs_dir: Path = Field(default=_PROJECT_ROOT / "logs")
-    data_dir: Path = Field(default=_PROJECT_ROOT / "data")
-
-    @property
-    def project_root(self) -> Path:
-        return _PROJECT_ROOT
-
-    @property
-    def daily_dir(self) -> Path:
-        return self.vault_path / "50-journal" / "daily"
-
-    @property
-    def employers_target_path(self) -> Path:
-        return self.vault_path / "20-areas" / "career" / "employers-target.md"
-
-    @property
-    def applications_path(self) -> Path:
-        return self.vault_path / "20-areas" / "career" / "applications.md"
-
-
-_settings: Settings | None = None
-
-
-def get_settings() -> Settings:
-    global _settings
-    if _settings is None:
-        _settings = Settings()
-    return _settings
