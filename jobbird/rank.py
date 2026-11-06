@@ -9,6 +9,9 @@ from datetime import date
 from jobbird.llm import first_json
 
 BATCH = 15
+# 15 replies plus Haiku's thinking used 3,665 of a 4,000-token budget on 6 Nov 2026, and longer batches came back cut
+# off (unscored). Keep room to spare.
+MAX_TOKENS = 8000
 SYSTEM = (
     "You screen LinkedIn jobs for one candidate. Score each job 0-100 for how worth applying it is: "
     "fit with their skills and level, whether they are eligible (visa, citizenship, location), "

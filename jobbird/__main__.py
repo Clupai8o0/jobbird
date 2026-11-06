@@ -107,7 +107,7 @@ def rank_rows(cfg: config.Config, store: Store, rows: list[dict]) -> None:
         for job_id, (score, reason) in batch.items():
             store.set_score(job_id, score, reason)
 
-    scores = rank.rank(rows, profile, ask_llm(cfg), save, taste.load(cfg.taste_path), cfg.availability)
+    scores = rank.rank(rows, profile, ask_llm(cfg, max_tokens=rank.MAX_TOKENS), save, taste.load(cfg.taste_path), cfg.availability)
     missed = [r["id"] for r in rows if r["id"] not in scores]
     if missed:
         # An old score may predate a new rule, so drop it rather than keep suggesting the job on it.
