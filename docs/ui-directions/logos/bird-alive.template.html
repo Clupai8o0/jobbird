@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jobbird: the fairy-wren, alive</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --text: #1d1d1b;
+    --dim: #6b6b66;
+    --field: #f1eee4;
+    --floor: #e6e0cf;
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--text);
+    background: var(--bg);
+  }
+  body { margin: 0; }
+  main { max-width: 960px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 15px; margin: 40px 0 10px; color: var(--dim); font-weight: 600; }
+  p.lead { margin: 0 0 18px; color: var(--dim); }
+
+  .stage {
+    position: relative;
+    height: 420px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: linear-gradient(to bottom, var(--field) 0 76%, var(--floor) 76% 100%);
+    touch-action: none;
+    user-select: none;
+  }
+  .bird { position: absolute; left: 0; top: 0; will-change: transform; cursor: pointer; }
+  .bird svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .shadow {
+    position: absolute; left: 0; top: 0; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(40, 34, 20, .28), rgba(40, 34, 20, 0));
+    pointer-events: none;
+  }
+  .note, .crumb { position: absolute; pointer-events: none; }
+  .note { width: 26px; height: 26px; margin: -13px 0 0 -13px; animation: note .75s ease-out forwards; }
+  .note path { fill: none; stroke: #5b6470; stroke-width: 2.2; stroke-linecap: round; }
+  @keyframes note {
+    from { opacity: 0; transform: translate(0, 0) scale(.6); }
+    25% { opacity: 1; }
+    to { opacity: 0; transform: translate(var(--dx), -26px) scale(1.1); }
+  }
+  .crumb {
+    width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #9c8a6a;
+    animation: crumb .45s ease-out forwards;
+  }
+  @keyframes crumb {
+    from { opacity: 1; transform: translate(0, 0); }
+    to { opacity: 0; transform: translate(var(--dx), -10px); }
+  }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; align-items: center; }
+  button {
+    font: inherit; font-size: 14px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid #dcdcd5; background: #fff; color: var(--text);
+  }
+  button:hover { background: #f0f0ec; }
+  button[aria-pressed="true"] { background: #1d1d1b; color: #fff; border-color: #1d1d1b; }
+  .hint { font-size: 13px; color: var(--dim); margin-left: 6px; }
+
+  /* The app header, light and dark, with the small bird living next to the name. */
+  .strips { display: grid; gap: 12px; }
+  .strip {
+    position: relative; height: 64px; border-radius: 14px; overflow: hidden;
+    background: #fff; color: #1d1d1b;
+  }
+  .strip.dark { background: #161615; color: #ececE8; }
+  .strip .name {
+    position: absolute; left: 20px; top: 50%; transform: translateY(-50%);
+    font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 0;
+  }
+  .strip .bird svg { filter: none; }
+  .strip.dark .bird svg {
+    filter: drop-shadow(1px 0 0 #f7f5e8) drop-shadow(-1px 0 0 #f7f5e8)
+            drop-shadow(0 1px 0 #f7f5e8) drop-shadow(0 -1px 0 #f7f5e8);
+  }
+  .strip .shadow { opacity: .6; }
+  .strip.dark .shadow { display: none; }
+  .reduced { display: none; font-size: 13px; color: var(--dim); margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The fairy-wren, alive</h1>
+  <p class="lead">It pecks, chirps, shuffles, hops and flies on its own. Move your cursor over the field and it follows you for a few seconds. Click it to make it chirp.</p>
+
+  <div class="stage" id="field" role="img" aria-label="An animated blue fairy-wren"></div>
+  <div class="controls" id="controls">
+    <button data-act="peck">Peck</button>
+    <button data-act="chirp">Chirp</button>
+    <button data-act="shuffle">Shuffle legs</button>
+    <button data-act="hop">Hop</button>
+    <button data-act="fly">Fly around</button>
+    <button data-act="follow">Follow me</button>
+    <button id="auto" aria-pressed="true">Auto</button>
+  </div>
+  <p class="reduced" id="reduced">Your system asks for less motion, so the bird stays still until you press a button.</p>
+
+  <h2>In the app header (calmer: no flying, long pauses)</h2>
+  <div class="strips">
+    <div class="strip" id="strip-light"><p class="name">jobbird</p></div>
+    <div class="strip dark" id="strip-dark"><p class="name">jobbird</p></div>
+  </div>
+</main>
+
+
+<script>
+"use strict";
+
+<!--WREN-->
+
+// ---- the page -----------------------------------------------------------------
+const field = new Wren(document.getElementById("field"), { size: 190 });
+const stripOpts = { size: 46, fly: false, follow: false, calm: true, floor: 0.8, minX: 130, depth: false };
+new Wren(document.getElementById("strip-light"), Object.assign({ startX: 200 }, stripOpts));
+new Wren(document.getElementById("strip-dark"), Object.assign({ startX: 260 }, stripOpts));
+window.field = field;   // for the screen recordings
+
+const autoBtn = document.getElementById("auto");
+autoBtn.setAttribute("aria-pressed", String(field.auto));
+autoBtn.addEventListener("click", () => {
+  field.auto = !field.auto;
+  autoBtn.setAttribute("aria-pressed", String(field.auto));
+});
+const acts = {
+  peck: () => field.peck(3),
+  chirp: () => field.chirp(3),
+  shuffle: () => field.shuffle(8),
+  hop: () => {
+    const [lo, hi] = field.bounds();
+    return field.hopTo(field.s.x < (lo + hi) / 2 ? hi - 40 : lo + 40);
+  },
+  fly: () => field.flyAround(),
+};
+document.getElementById("controls").addEventListener("click", (e) => {
+  const act = e.target.closest("button")?.dataset.act;
+  if (act === "follow") {
+    field.coolUntil = 0;
+    field.startFollow(6000);
+  } else if (act) {
+    field.interrupt(acts[act]);
+  }
+});
+if (REDUCE) {
+  document.getElementById("reduced").style.display = "block";
+}
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Cv, type Job, type Next, type State } from "./api";
+import HeaderWren from "./wren/HeaderWren";
 
 const PREVIEW = 600; // characters of the description shown before "Show all"
 const MAX_REASON = 2000; // the server refuses longer reasons
@@ -144,7 +145,10 @@ export default function App() {
   return (
     <main>
       <header>
-        <h1>jobbird</h1>
+        <div className="brand">
+          <h1>jobbird</h1>
+          <HeaderWren />
+        </div>
         {state && (
           <span className="small">
             {state.waiting} waiting · Apify ${state.spend.month.toFixed(2)} of ${state.spend.cap.toFixed(0)} this month
