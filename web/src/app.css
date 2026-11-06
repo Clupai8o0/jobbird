@@ -97,6 +97,40 @@ p {
   color: var(--dim);
 }
 
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.head .company {
+  margin: 0;
+}
+
+.logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #fff;
+}
+
+.logo.initial {
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--dim);
+  background: var(--line);
+}
+
 .score b {
   display: inline-block;
   min-width: 2.2em;

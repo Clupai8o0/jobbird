@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from jobbird import __main__ as cli
-from jobbird import budget, config, tailor, taste
+from jobbird import budget, config, linkedin, tailor, taste
 from jobbird.store import Store
 
 WEB_DIST = config.ROOT / "web" / "dist"
@@ -29,7 +29,7 @@ LEARNING = "learning from your answers"
 SAME_SITE = {"same-origin", "none"}  # Sec-Fetch-Site from this page, or from typing the address
 RECENT_YES = 10
 CV_FILE = re.compile(r"\d+-[a-z0-9-]+(-report)?\.(pdf|md)")
-CSP = ("default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+CSP = ("default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://media.licdn.com; "
        "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 CARD = ("id", "title", "company", "location", "posted_at", "applicants", "workplace", "employment", "salary",
         "score", "reason", "description", "status")
@@ -64,10 +64,15 @@ def safe_url(url: str | None) -> str:
     return url if url and re.match(r"https?://", url) else ""
 
 
+def safe_logo(url: object) -> str:
+    return linkedin.safe_logo(url)
+
+
 def card(row) -> dict:
     job = {k: row[k] for k in CARD}
     job["easy_apply"] = bool(row["easy_apply"])
     job["url"], job["apply_url"] = safe_url(row["url"]), safe_url(row["apply_url"])
+    job["company_logo"] = safe_logo(row["company_logo"])
     return job
 
 

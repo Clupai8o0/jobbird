@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     title TEXT, company TEXT, company_url TEXT, location TEXT, posted_at TEXT,
     url TEXT, apply_url TEXT, easy_apply INTEGER, applicants INTEGER,
     salary TEXT, workplace TEXT, employment TEXT, description TEXT,
+    company_logo TEXT,
     first_seen TEXT,
     score INTEGER,
     reason TEXT,
@@ -56,6 +57,8 @@ class Store:
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        if "company_logo" not in {r["name"] for r in self.db.execute("PRAGMA table_info(jobs)")}:
+            self.db.execute("ALTER TABLE jobs ADD COLUMN company_logo TEXT")
 
     def close(self) -> None:
         self.db.close()

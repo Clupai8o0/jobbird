@@ -12,7 +12,9 @@ the old multi-source dashboard was dropped as bloat and lives on branch `archive
 - Stack (owner's call): Python server (the brain, behind an HTTP API) + one small React page built with Vite.
   Tauri wraps the same page into the desktop app later. No Next.js. Keep it tiny.
 - LinkedIn *data* (jobs, people) comes only through Apify `harvestapi/*` actors. Never scrape LinkedIn directly
-  or with a logged-in browser.
+  or with a logged-in browser. One exception (owner's call 2026-11-06): company logos may be loaded from the
+  `company.logo` / `company.logos[]` links Apify returns (media.licdn.com images). Company logos only, never
+  people's photos; show the company's initial when there is no logo or the link has expired.
 - Filling LinkedIn Easy Apply forms in the owner's logged-in session is allowed (owner's call 2026-10-11, ban risk
   accepted), in both the extension and the controlled browser. Fill only, at human pace, one application at a time.
 - **jobbird never submits an application. Hard rule, no setting to change it.** It fills the form, the owner

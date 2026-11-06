@@ -4,6 +4,7 @@ export type Job = {
   id: string;
   title: string;
   company: string;
+  company_logo: string;
   location: string | null;
   posted_at: string | null;
   applicants: number | null;

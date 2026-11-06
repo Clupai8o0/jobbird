@@ -293,10 +293,15 @@ function JobCard({ job, wildcard, full, setFull }: { job: Job; wildcard: boolean
   return (
     <article className="card">
       {wildcard && <p className="wild">Wildcard: outside what you usually pick. Your answer tells jobbird whether to widen.</p>}
-      <h2>{job.title}</h2>
-      <p className="company">
-        {job.company} · {job.location || "location n/a"}
-      </p>
+      <div className="head">
+        <Logo key={job.id} src={job.company_logo} name={job.company} />
+        <div>
+          <h2>{job.title}</h2>
+          <p className="company">
+            {job.company} · {job.location || "location n/a"}
+          </p>
+        </div>
+      </div>
       <p className="score">
         <b className={band}>{job.score ?? "--"}</b> {job.reason}
       </p>
@@ -319,6 +324,20 @@ function JobCard({ job, wildcard, full, setFull }: { job: Job; wildcard: boolean
         </div>
       )}
     </article>
+  );
+}
+
+// The company's logo from the link Apify gave, or its initial when there is none or the link has expired.
+function Logo({ src, name }: { src: string; name: string }) {
+  const [broken, setBroken] = useState(false);
+  if (src && !broken) {
+    return <img className="logo" src={src} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />;
+  }
+  const initial = name.trim().match(/[\p{L}\p{N}]/u)?.[0]?.toUpperCase() ?? "?";
+  return (
+    <span className="logo initial" aria-hidden="true">
+      {initial}
+    </span>
   );
 }
 

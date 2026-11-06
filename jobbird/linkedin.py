@@ -8,6 +8,7 @@ Two lookups:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from jobbird.apify import run_actor
 from jobbird.config import PeoplePrefs, SearchPrefs
@@ -55,6 +56,7 @@ class Job:
     workplace: str
     employment: str
     description: str
+    company_logo: str = ""
 
 
 @dataclass
@@ -86,6 +88,18 @@ def jobs_input(prefs: SearchPrefs) -> dict:
     return run_input
 
 
+def safe_logo(url: object) -> str:
+    """A company logo link the page may load: https on media.licdn.com only, which is all the page's CSP allows."""
+    if not isinstance(url, str) or "\\" in url:
+        return ""
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return ""
+    ok = parsed.scheme == "https" and parsed.netloc == "media.licdn.com"
+    return url if ok else ""
+
+
 def parse_job(item: dict) -> Job | None:
     job_id = str(item.get("id") or "")
     title = item.get("title") or ""
@@ -96,6 +110,13 @@ def parse_job(item: dict) -> Job | None:
     apply = item.get("applyMethod") or {}
     url = item.get("linkedinUrl") or f"https://www.linkedin.com/jobs/view/{job_id}/"
     easy_apply_url = item.get("easyApplyUrl")
+    company_logo = safe_logo(company.get("logo"))
+    if not company_logo:
+        logos = company.get("logos")
+        logos = [logo for logo in logos if isinstance(logo, dict) and safe_logo(logo.get("url"))] if isinstance(logos, list) else []
+        largest = max(logos, key=lambda logo: logo.get("width") if isinstance(logo.get("width"), (int, float)) else 0,
+                      default={})
+        company_logo = safe_logo(largest.get("url"))
     return Job(
         id=job_id,
         title=title,
@@ -111,6 +132,7 @@ def parse_job(item: dict) -> Job | None:
         workplace=item.get("workplaceType") or "",
         employment=item.get("employmentType") or "",
         description=item.get("descriptionText") or "",
+        company_logo=company_logo,
     )
 
 
