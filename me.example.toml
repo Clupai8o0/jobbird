@@ -1,0 +1,15 @@
+# Copy to data/me.toml and make it yours. data/ is git-ignored, so your settings stay private.
+# Any table here overrides the same table in jobbird.toml, key by key; leave out what you don't want to change.
+
+[search]
+titles = ["graduate software engineer", "software developer intern", "part time software developer"]
+locations = ["Melbourne, Victoria, Australia"]
+workplace_types = ["office", "hybrid"]
+
+# Plain-language rules about when you can work. Each is a hard rule for the ranker.
+[availability]
+rules = [
+    "Student visa: at most 48 hours of work a fortnight while classes are on.",
+    "Classes run until June 2027; full-time roles must start July 2027 or later.",
+    "If a full-time posting gives no start date, don't cut it; say 'start date not stated' in the reason.",
+]

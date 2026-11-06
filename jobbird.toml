@@ -1,21 +1,22 @@
-# What to look for. Every title is searched in every location, so cost grows with
-# titles x locations x max_items. At $0.001 per job, the settings below cost at most about $0.31 a run.
+# Shared defaults that suit anyone. Put your own choices in data/me.toml (git-ignored; start from
+# me.example.toml): any table there overrides this file key by key.
 
+# What to look for. Every title is searched in every location. A run costs at most
+# titles x locations x (max_items + 1) x $0.001: $0.001 per job plus $0.001 per search.
 [search]
-# Owner (12 Oct 2026): grad software dev jobs starting end of 2027 (degree ends June 2027), internships now-2027.
-# Australia only, no remote (owner, 12 Oct).
-# The last four came from a wider test search (12 Oct): REA Group 80, WEX intern 78, TikTok frontend intern 74.
-titles = ["graduate software engineer", "graduate software developer", "software engineer intern", "software developer intern",
-          "associate software engineer", "software engineering intern", "frontend developer intern", "technology graduate program",
-          "AI engineer", "forward deployed engineer",  # owner asked for these (12 Oct)
-          "machine learning engineer", "platform engineer"]  # found 60-scored roles in a test search (12 Oct)
+titles = ["graduate software engineer", "software engineer intern"]
 locations = ["Australia"]
 posted_limit = "month"                  # 1h | 24h | week | month (`find` only; `daily` always uses 24h)
 max_items = 25                          # per title per location
 experience_levels = ["internship", "entry"]  # internship | entry | associate | mid-senior | director | executive
-workplace_types = ["office", "hybrid"]  # remote | hybrid | office (empty = any)
+workplace_types = []                    # remote | hybrid | office (empty = any)
 employment_types = []                   # full-time | part-time | contract | internship | temporary
 easy_apply_only = false
+
+# When you can work: plain-language rules (visa hours, study dates, start dates). The ranker treats each as a
+# hard rule: a job that breaks one scores 10 or less. Empty here; set yours in data/me.toml.
+[availability]
+rules = []
 
 # Who to look up at a company (`jobbird people <job>`). Short mode is $0.004 per person.
 [people]

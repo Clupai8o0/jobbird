@@ -1,4 +1,8 @@
-"""Settings: secrets from .env, preferences from jobbird.toml."""
+"""Settings: secrets from .env, preferences from jobbird.toml and the user's own data/me.toml.
+
+jobbird.toml is shared and holds defaults that suit anyone. Each user's own choices (what to search for, when they
+can work) go in data/me.toml, which is git-ignored. Its tables override jobbird.toml key by key.
+"""
 
 from __future__ import annotations
 
@@ -71,6 +75,7 @@ class Config:
     db_path: Path
     taste_path: Path
     facts_path: Path
+    availability: list[str] = field(default_factory=list)  # [availability] rules: when the owner can work
 
     def profile_text(self) -> str:
         if self.profile_path and self.profile_path.exists():
@@ -78,9 +83,20 @@ class Config:
         return ""
 
 
+def merge(base: dict, mine: dict) -> dict:
+    """``base`` with ``mine`` on top: tables merge key by key, anything else is replaced."""
+    out = dict(base)
+    for key, value in mine.items():
+        out[key] = merge(out[key], value) if isinstance(value, dict) and isinstance(out.get(key), dict) else value
+    return out
+
+
 def load(root: Path = ROOT) -> Config:
     load_dotenv(root / ".env")
     raw = tomllib.loads((root / "jobbird.toml").read_text())
+    mine = Path(os.environ.get("JOBBIRD_ME") or root / "data" / "me.toml").expanduser()
+    if mine.exists():
+        raw = merge(raw, tomllib.loads(mine.read_text()))
     profile = os.environ.get("PROFILE_PATH")
     search, people = SearchPrefs(**raw["search"]), PeoplePrefs(**raw.get("people", {}))
     # 0 means "no limit" to the actors, which the budget check can't price.
@@ -97,4 +113,5 @@ def load(root: Path = ROOT) -> Config:
         db_path=Path(os.environ.get("JOBBIRD_DB") or root / "data" / "jobbird.db"),
         taste_path=Path(os.environ.get("JOBBIRD_TASTE") or root / "data" / "taste.md"),
         facts_path=Path(os.environ.get("JOBBIRD_FACTS") or root / "data" / "facts.md"),
+        availability=[str(r) for r in raw.get("availability", {}).get("rules", [])],
     )

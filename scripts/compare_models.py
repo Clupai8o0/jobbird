@@ -132,7 +132,7 @@ def run_rank(cfg: config.Config, store: Store) -> dict:
     def one(arm: str) -> dict:
         meter: dict = {}
         start = time.time()
-        scores = rank.rank(sample, profile, asker(cfg, arm, meter), None, note)
+        scores = rank.rank(sample, profile, asker(cfg, arm, meter), None, note, cfg.availability)
         ys = [scores[j][0] for j, v in labels.items() if v == "yes" and j in scores]
         ns = [scores[j][0] for j, v in labels.items() if v == "no" and j in scores]
         return {"arm": arm, "secs": round(time.time() - start, 1), "usd": cost(ARMS[arm][0], meter),

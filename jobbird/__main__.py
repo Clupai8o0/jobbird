@@ -107,7 +107,7 @@ def rank_rows(cfg: config.Config, store: Store, rows: list[dict]) -> None:
         for job_id, (score, reason) in batch.items():
             store.set_score(job_id, score, reason)
 
-    scores = rank.rank(rows, profile, ask_llm(cfg), save, taste.load(cfg.taste_path))
+    scores = rank.rank(rows, profile, ask_llm(cfg), save, taste.load(cfg.taste_path), cfg.availability)
     missed = [r["id"] for r in rows if r["id"] not in scores]
     if missed:
         # An old score may predate a new rule, so drop it rather than keep suggesting the job on it.
@@ -120,7 +120,11 @@ def rank_unscored(cfg: config.Config, store: Store) -> None:
 
 
 def cmd_rank(cfg: config.Config, store: Store, args: argparse.Namespace) -> int:
-    rank_unscored(cfg, store)
+    if args.all:
+        # After the rules in jobbird.toml or the note change: old scores were made without them.
+        rank_rows(cfg, store, [dict(r) for r in store.undecided_since("")])
+    else:
+        rank_unscored(cfg, store)
     show_jobs(store.top(args.limit))
     return 0
 
@@ -492,6 +496,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("rank", help="rank any jobs that are not scored yet")
     p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--all", action="store_true", help="re-rank every waiting job, scored or not")
     p.set_defaults(fn=cmd_rank)
 
     p = sub.add_parser("list", help="show stored jobs, best first")

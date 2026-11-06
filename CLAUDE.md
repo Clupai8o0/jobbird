@@ -49,7 +49,8 @@ Build plan: `docs/plan.md`. Decisions behind it: `.claude/handoff.md`.
 | `jobbird/server.py` | `jobbird serve`: API + the page on 127.0.0.1:8765; Host, Origin and JSON-only guards; LLM work on one background thread |
 | `web/` | the one React page (Vite): `npm install && npm run build` makes `web/dist`; live edits: `npm run dev` + `jobbird serve --dev` |
 | `scripts/compare_models.py` | paid test of LLMs on CV tailoring and ranking (results in `data/model-test/`) |
-| `jobbird.toml` | search prefs, people filters, LLM for ranking (`[llm]`) and CVs (`[cv]`), budget |
+| `jobbird.toml` | shared defaults: search prefs, availability, people filters, LLM for ranking (`[llm]`) and CVs (`[cv]`), budget |
+| `data/me.toml` | the user's own settings over `jobbird.toml` (git-ignored; example in `me.example.toml`) |
 
 ## Gotchas
 
@@ -77,6 +78,12 @@ Build plan: `docs/plan.md`. Decisions behind it: `.claude/handoff.md`.
 - Owner notes in cv-master.md must never reach a CV: write them as `> ` lines, `(Sam, 25 Oct 2026: ...)`, or with
   "don't link", "keep this off the resume", a `~/` path or "note:". `tailor.strip_notes()` removes those; any other
   note shape left in the final CV makes `tailor()` refuse it. Free-form notes without a marker get through.
+- **Shared code, private settings** (owner, 6 Nov 2026: the infra stays open for anyone). `jobbird.toml` holds only
+  defaults that suit anyone; a user's own search, availability and other choices go in `data/me.toml` (git-ignored,
+  `JOBBIRD_ME` to point elsewhere; start from `me.example.toml`), merged over it key by key. Never put one person's
+  facts in tracked code, prompts or `jobbird.toml`. Every machine that runs jobbird needs its own `data/me.toml`.
+- `[availability]` rules (when the user can work: visa hours, study dates) are hard rules for the ranker, which also
+  gets today's date. Old scores don't know about a rule change: run `jobbird rank --all` after editing them.
 - LLM job scores move about +-10 between runs, so jobs near the 10 cut-off flip; citizenship jobs stay at 5-10.
 - Apify prices in `linkedin.py` are list-price estimates; `jobbird spend` shows estimates, not the bill.
 - Deakin's Statement of Results PDF (`webconnect.pdf`) is RC4-encrypted (edit-locked). GradConnection's upload rejects it

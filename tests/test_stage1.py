@@ -85,6 +85,54 @@ def test_ranker_prompt_includes_the_note():
     assert "# What they want" not in rank.build_prompt("cv", [j], "")
 
 
+def test_ranker_prompt_has_work_limits_date_and_employment():
+    from datetime import date
+    j = {**vars(linkedin.parse_job(JOB_ITEM)), "employment": "full_time"}
+    prompt = rank.build_prompt("cv", [j], "", ["48 hours a fortnight", "  "], date(2026, 11, 6))
+    assert prompt.startswith("Today is 2026-11-06.")
+    assert "# When they can work\n- 48 hours a fortnight\n\n" in prompt
+    assert "full time)" in prompt
+    assert "# When they can work" not in rank.build_prompt("cv", [j], "")
+
+
+def test_rank_passes_work_limits_on():
+    j = vars(linkedin.parse_job(JOB_ITEM))
+    prompts = []
+    rank.rank([j], "", lambda system, prompt: prompts.append(prompt) or "[]", availability=["no full-time in T1"])
+    assert "no full-time in T1" in prompts[0]
+
+
+def test_brief_keeps_a_late_start_date_and_hours():
+    pad = "x " * 1000
+    for line in ("The program starts in February 2027.", "It will start on Monday, 2 February 2027.",
+                 "You start on the 2nd of February 2027.", "Our 2027 intake opens soon.", "Immediate start."):
+        assert line.split()[-1] in rank.brief(pad + line)[rank.DESC_CHARS:], line
+    assert "60 hours per fortnight" in rank.brief(pad + "Up to 60 hours per fortnight.")
+    assert "38 hours per week" in rank.brief(pad + "Full-time, 38 hours per week.")
+    assert "30 hours/week" in rank.brief(pad + "About 30 hours/week.")
+    assert "20hrs / fortnight" in rank.brief(pad + "Only 20hrs / fortnight.")
+
+
+def test_brief_ignores_may_as_a_verb():
+    assert "[Later" not in rank.brief("x " * 1000 + "Once you start you may find it fun.")
+
+
+def test_hours_cannot_crowd_out_senior():
+    pad = "y " * 800
+    tail = " ".join(f"Shift {i}: 38 hours per week here. {'z ' * 60}" for i in range(4)) + " This is a senior role."
+    assert "senior role" in rank.brief(pad + tail)
+
+
+def test_config_reads_availability_rules(tmp_path, monkeypatch):
+    from jobbird import config
+    monkeypatch.delenv("JOBBIRD_ME", raising=False)
+    (tmp_path / "jobbird.toml").write_text('[search]\ntitles = ["a"]\nlocations = ["b"]\n'
+                                           '[availability]\nrules = ["part-time in T1"]\n')
+    assert config.load(tmp_path).availability == ["part-time in T1"]
+    (tmp_path / "jobbird.toml").write_text('[search]\ntitles = ["a"]\nlocations = ["b"]\n')
+    assert config.load(tmp_path).availability == []
+
+
 # Answers --------------------------------------------------------------------
 
 
@@ -415,3 +463,47 @@ def test_brief_finds_citizenship_past_many_pr_and_experience_hits():
                        f" 3 years of SQL experience. {gap} Must hold permanent residency.")
     assert "permanent residency" in noisy and "3 years of SQL experience" in noisy
     assert "open a PR" not in rank.brief("a" * rank.DESC_CHARS + " open a pr today")  # lower case isn't residency
+
+
+def test_rank_all_reranks_scored_waiting_jobs(tmp_path, monkeypatch):
+    import argparse
+
+    from jobbird import __main__ as cli
+    from jobbird.store import Store
+    store = Store(tmp_path / "j.db")
+    job = linkedin.parse_job(JOB_ITEM)
+    store.upsert_jobs([job])
+    store.set_score(job.id, 80, "old score, made before the work limits")
+    seen = []
+    monkeypatch.setattr(cli, "rank_rows", lambda cfg, st, rows: seen.append([r["id"] for r in rows]))
+    monkeypatch.setattr(cli, "show_jobs", lambda rows: None)
+    cli.cmd_rank(None, store, argparse.Namespace(all=False, limit=5))
+    cli.cmd_rank(None, store, argparse.Namespace(all=True, limit=5))
+    assert seen == [[], [job.id]]
+
+
+def test_me_toml_overrides_shared_defaults_key_by_key(tmp_path, monkeypatch):
+    from jobbird import config
+    monkeypatch.delenv("JOBBIRD_ME", raising=False)
+    (tmp_path / "jobbird.toml").write_text('[search]\ntitles = ["a"]\nlocations = ["AU"]\nmax_items = 5\n'
+                                           '[availability]\nrules = []\n')
+    assert config.load(tmp_path).search.titles == ["a"]
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "me.toml").write_text('[search]\ntitles = ["mine"]\n[availability]\nrules = ["part-time"]\n')
+    cfg = config.load(tmp_path)
+    assert (cfg.search.titles, cfg.search.locations, cfg.search.max_items) == (["mine"], ["AU"], 5)
+    assert cfg.availability == ["part-time"]
+    other = tmp_path / "other.toml"
+    other.write_text('[search]\nlocations = ["NZ"]\n')
+    monkeypatch.setenv("JOBBIRD_ME", str(other))
+    assert config.load(tmp_path).search.locations == ["NZ"]
+
+
+def test_shared_config_holds_no_personal_rules():
+    import tomllib
+
+    from jobbird import config
+    raw = tomllib.loads((config.ROOT / "jobbird.toml").read_text())
+    assert raw["availability"]["rules"] == []
+    example = tomllib.loads((config.ROOT / "me.example.toml").read_text())
+    assert config.merge(raw, example)["search"]["max_items"] == raw["search"]["max_items"]
