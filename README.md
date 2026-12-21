@@ -1,5 +1,10 @@
 # jobbird
 
+> **Archived (December 2026).** jobbird is retired: I now find and apply for jobs with an agent built on Grok.
+> What it did and what I learned: [samridhlimbu.com/projects/jobbird](https://samridhlimbu.com/projects/jobbird).
+> Unfinished work lives on two branches: `mc/build-agentic-job-applications-b882d6` (form-filling agent, worker
+> and API) and `mc/jobbird-ui-directions-2b8573` (the fairy-wren redesign). Personal data was removed before publishing.
+
 LinkedIn-first job finder. Apify pulls the data (no LinkedIn login, no cookies), an LLM ranks it against your CV.
 
 The old dashboard app (multi-source scrapers, Next.js UI, tracker) is archived on the `archive/v0-dashboard` branch.
