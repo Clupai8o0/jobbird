@@ -1,0 +1,9 @@
+/* Learned: each line with what backs it, and the owner's rules with a way to undo them. */
+.learned li .backing { display: block; margin-top: 2px; font: 400 13.5px/1.4 var(--ui); color: var(--dim); }
+.learned li + li { margin-top: 14px; }
+.learned .rules { margin-top: 6px; }
+.learned .rule { display: flex; align-items: flex-start; gap: 16px; font: 400 16.5px/1.4 var(--read); }
+.learned .rule-tx { flex: 1; min-width: 0; }
+.learned .rule.is-new .rule-tx > span { color: var(--wren); animation: ink 700ms linear both; }
+.learned .rule .s { flex: none; margin-top: 1px; }
+.askbar .q-ev { display: block; margin-top: 2px; font-weight: 400; font-size: 14px; color: var(--dim); }

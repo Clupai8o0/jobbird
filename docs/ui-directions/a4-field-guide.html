@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jobbird</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "IM Fell Double Pica"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/fell.woff2) format("woff2"); }
+@font-face { font-family: "IM Fell Double Pica"; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/fell-italic.woff2) format("woff2"); }
+@font-face { font-family: Spectral; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/spectral.woff2) format("woff2"); }
+@font-face { font-family: Spectral; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/spectral-500.woff2) format("woff2"); }
+@font-face { font-family: Spectral; font-style: italic; font-weight: 400; font-display: swap; src: url(fonts/spectral-italic.woff2) format("woff2"); }
+@font-face { font-family: "Instrument Sans"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(fonts/instrument-sans.woff2) format("woff2"); }
+:root {
+  --ground: #e4e7da;
+  --pane: #eef0e6;
+  --sheet: #fbfbf6;
+  --soft: #f0f2e8;
+  --hover: #dde1d2;
+  --line: #c8cdbc;
+  --ink: #1a2520;
+  --dim: #5a665d;
+  --wren: #1c4ea6;
+  --wren-deep: #143c82;
+  --wren-soft: #e6ecf7;
+  --err: #9c2f1f;
+  --ui: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --read: Spectral, Georgia, serif;
+  --lift: 0 1px 2px rgb(38 50 30 / .14);
+  --raise: 0 1px 2px rgb(38 50 30 / .08), 0 8px 24px rgb(38 50 30 / .08);
+  --col: 648px;
+}
+::selection { background: var(--wren-soft); color: var(--ink); }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 14.5px/1.4 var(--ui); overflow: hidden; -webkit-font-smoothing: antialiased; cursor: default; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--wren); outline-offset: 2px; }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.side, .listpane, .tool, .foot { user-select: none; -webkit-user-select: none; }
+
+.app { display: grid; grid-template-columns: 224px 304px minmax(0, 1fr); height: 100dvh; min-width: 1100px; }
+body[data-view=learned] .app { grid-template-columns: 224px minmax(0, 1fr); }
+body[data-view=learned] .listpane { display: none; }
+
+/* Sidebar */
+.side { display: flex; flex-direction: column; min-height: 0; overflow: auto; padding: 16px 10px 12px; }
+.wordmark { font: italic 400 30px/1 "IM Fell Double Pica", Georgia, serif; padding: 0 10px; }
+.nav { margin-top: 18px; display: grid; gap: 2px; }
+.nav button { width: 100%; height: 38px; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-weight: 500; color: var(--dim); text-align: left; }
+.nav button:hover { background: var(--hover); color: var(--ink); }
+.nav button.now { background: var(--sheet); color: var(--ink); font-weight: 600; box-shadow: var(--lift); }
+.nav .n { margin-left: auto; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nav .new { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--wren); }
+body[data-newlearn="0"] .nav .new { display: none; }
+.work { margin-top: auto; padding-top: 16px; }
+.agent { background: var(--sheet); border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.3; box-shadow: var(--lift); }
+.agent + .agent { margin-top: 8px; }
+.agent-title { font-weight: 600; font-size: 13.5px; }
+.wait { color: var(--dim); }
+.flight { position: relative; width: 176px; height: 46px; margin: 6px 0 4px; }
+.flight svg.line { position: absolute; inset: 0; overflow: visible; }
+.sky { fill: none; stroke: var(--dim); stroke-width: 1.2; stroke-dasharray: 1 5; stroke-linecap: round; opacity: .7; }
+.flown { fill: none; stroke: var(--wren); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 0)); }
+.wren { position: absolute; left: 0; top: 0; width: 32px; height: 24px; color: var(--wren); offset-path: path("M2,40 C44,4 132,4 174,40"); offset-distance: calc(var(--p, 0) * 100%); offset-rotate: auto; offset-anchor: 50% 50%; }
+.wren .wing { transform-box: fill-box; transform-origin: 50% 100%; animation: flap 200ms ease-in-out infinite alternate; }
+.is-finished .wren .wing { animation: none; }
+@keyframes flap { from { transform: rotate(-22deg); } to { transform: rotate(26deg); } }
+.steps li { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 5px; color: var(--dim); padding: 1px 0; }
+.steps .tk { width: 12px; height: 12px; color: var(--wren); margin-top: 2px; }
+.steps .cnt { grid-column: 2; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.steps .cnt:empty { display: none; }
+.steps .todo { opacity: .55; }
+.steps .now { color: var(--ink); font-weight: 500; }
+.steps .now .txt { animation: ink 420ms linear both; }
+@keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.tk path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+li.done .tk path { stroke-dashoffset: 0; transition: stroke-dashoffset 200ms ease-out; }
+.agent:not(.is-running) [data-a-steps], .agent:not(.is-running) .agent-art { display: none; }
+.agent.is-running [data-a-wait] { display: none; }
+.idle { padding: 0 10px; font-size: 13px; color: var(--dim); line-height: 1.35; }
+.meta { margin-top: 12px; padding: 0 10px; font-size: 12.5px; color: var(--dim); }
+.spend { height: 4px; border-radius: 2px; background: var(--hover); margin-top: 4px; overflow: hidden; }
+.spend i { display: block; height: 100%; width: 69%; background: var(--dim); }
+.mock { margin-top: 10px; }
+.mock button, .mock a { text-decoration: underline; text-underline-offset: 2px; color: var(--dim); font-size: 12.5px; }
+
+/* List */
+.listpane { display: flex; flex-direction: column; min-height: 0; padding: 16px 8px 8px 0; }
+.listhead { display: flex; align-items: center; min-height: 28px; justify-content: space-between; padding: 0 10px 10px; }
+.listhead h2 { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.listhead { gap: 8px; justify-content: flex-start; align-items: baseline; }
+.listhead > span { color: var(--dim); font-size: 13px; font-weight: 500; }
+.listhead .mlabel { margin-left: auto; font-size: 12px; }
+body[data-view=saved] .mlabel { display: none; }
+.rows { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 2px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 2px; }
+.row { width: 100%; padding: 10px; border-radius: 8px; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; text-align: left; align-items: start; }
+.row:hover { background: var(--hover); }
+.row.is-sel { background: var(--sheet); box-shadow: var(--lift); }
+.row .st { color: var(--line); margin-top: 1px; }
+.row .tx { min-width: 0; }
+.row b { display: block; font-weight: 600; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.row small { display: block; font-size: 13px; color: var(--dim); margin-top: 2px; }
+.row em { display: block; font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--dim); margin-top: 3px; }
+.row .sc { font-size: 13px; font-weight: 600; color: var(--wren); font-variant-numeric: tabular-nums; margin-top: 1px; }
+.row[data-st=check] .st { color: var(--wren); }
+.row[data-st=x] .st, .row[data-st=skip] .st { color: var(--dim); }
+.row[data-st=x] b, .row[data-st=skip] b, .row[data-st=x] .sc, .row[data-st=skip] .sc { color: var(--dim); font-weight: 500; }
+.row.cv-done em, .row.cv-making em { color: var(--wren); }
+.row.cv-failed em { color: var(--err); }
+.row.cv-none .st, .row.cv-waiting .st, .row.cv-making .st, .row.cv-done .st, .row.cv-failed .st { color: var(--dim); }
+[data-list=today] .row { animation: land 260ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes land { from { opacity: 0; transform: translateY(-8px); } }
+.emptyline { padding: 6px 10px; color: var(--dim); font-size: 13.5px; }
+body:not([data-view=today]) [data-list=today], body:not([data-view=saved]) [data-list=saved] { display: none; }
+body:not([data-detail=wait]) .emptyline { display: none; }
+
+/* Detail */
+.sheet { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--sheet); margin: 8px 8px 8px 0; border-radius: 12px; box-shadow: var(--raise); overflow: hidden; }
+/* The tray: every main button on every screen lives here, bottom right. */
+.dock { flex: none; position: relative; z-index: 1; background: var(--soft); padding: 12px 24px 14px; }
+body[data-more="1"] .dock { box-shadow: 0 -10px 18px -12px rgb(38 50 30 / .3); }
+.dock-in { max-width: var(--col); margin: 0 auto; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 48px; }
+.acts { flex: none; margin-left: auto; display: flex; gap: 8px; }
+.bar .b { height: 48px; justify-content: center; }
+.bar .b-yes { min-width: 132px; }
+.bar .b-plain { min-width: 104px; }
+.bar .b-ghost { min-width: 96px; }
+body[data-detail=wait][data-foot=none] .dock, body[data-detail=learned][data-question="0"][data-foot=none] .dock { display: none; }
+.q { flex: 1 1 200px; min-width: 0; font-weight: 600; font-size: 16px; line-height: 1.25; text-wrap: pretty; }
+.s-tiny { height: 26px; font-size: 12.5px; }
+.q-err { color: var(--err); }
+.b { height: 42px; padding: 0 12px 0 11px; border-radius: 9px; display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 15px; white-space: nowrap; transition: background-color 90ms ease, transform 90ms ease; }
+.b:active { transform: scale(.98); }
+.b kbd { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 5px; display: inline-grid; place-items: center; font: 600 11.5px var(--ui); margin-left: 3px; background: rgb(26 37 32 / .08); color: var(--dim); }
+.b-yes { background: var(--wren); color: #f6f8ff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(20 60 130 / .4); }
+.b-yes:hover { background: var(--wren-deep); }
+.b-yes kbd { background: rgb(255 255 255 / .2); color: #f6f8ff; }
+.b-plain { background: #fff; box-shadow: inset 0 0 0 1px var(--line), var(--lift); }
+.b-plain:hover { background: var(--soft); }
+.b-ghost { color: var(--dim); box-shadow: inset 0 0 0 1px var(--line); }
+.b-ghost:hover { background: var(--soft); color: var(--ink); }
+.b-right { margin-left: auto; }
+/* Your current answer stays lit. */
+body[data-ans=yes] .bar-today .b-yes { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 4px var(--wren); }
+body[data-ans=no] .bar-today .b-yes, body[data-ans=skip] .bar-today .b-yes { background: #fff; color: var(--wren); box-shadow: inset 0 0 0 1px var(--wren), var(--lift); }
+body[data-ans=no] .bar-today .b-yes:hover, body[data-ans=skip] .bar-today .b-yes:hover { background: var(--wren-soft); }
+body[data-ans=no] .bar-today .b-yes kbd, body[data-ans=skip] .bar-today .b-yes kbd { background: var(--wren-soft); color: var(--wren); }
+body[data-ans=yes] .bar-today .b-yes { background: var(--wren); }
+body[data-ans=no] [data-act=no] { background: var(--ink); color: var(--sheet); box-shadow: none; }
+body[data-ans=no] [data-act=no] kbd { background: rgb(255 255 255 / .2); color: var(--sheet); }
+body[data-ans=skip] [data-act=skip] { background: var(--dim); color: var(--sheet); box-shadow: none; }
+body[data-ans=skip] [data-act=skip] kbd { background: rgb(255 255 255 / .2); color: var(--sheet); }
+.making { display: flex; flex-direction: column; gap: 6px; font-weight: 500; }
+.meter { display: block; height: 5px; border-radius: 3px; background: var(--wren-soft); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--wren); }
+[data-cvtool] { display: contents; }
+
+.read { flex: 1; min-height: 0; overflow: auto; padding: 28px 24px 40px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.article { max-width: var(--col); margin: 0 auto; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.jt { font: 400 31px/1.12 "IM Fell Double Pica", Georgia, serif; text-wrap: balance; }
+.sub { font: italic 400 15px/1.3 var(--read); color: var(--dim); margin-top: 3px; }
+.who .s { font-weight: 500; }
+.who { margin-top: 8px; font-size: 15px; font-weight: 500; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.pill { font-size: 12.5px; font-weight: 600; color: var(--wren); background: var(--wren-soft); padding: 2px 9px; border-radius: 99px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plate { width: 62px; height: 84px; object-fit: contain; mix-blend-mode: multiply; display: block; }
+.wild { margin-top: 12px; color: var(--wren); font-weight: 500; font-size: 14px; }
+.why { margin-top: 14px; background: var(--soft); border-radius: 9px; padding: 12px 14px; }
+.why h3, .ad h3 { font-size: 12.5px; font-weight: 600; color: var(--dim); }
+.why p { font: 400 17.5px/1.4 var(--read); margin-top: 3px; text-wrap: pretty; }
+.facts { margin-top: 10px; font-size: 13.5px; color: var(--dim); }
+.ad { margin-top: 18px; }
+.desc { font: 400 16px/1.55 var(--read); margin-top: 6px; }
+.desc p + p { margin-top: 8px; }
+.desc p.h { font-weight: 500; margin-top: 14px; }
+.sample { margin-top: 14px; background: var(--wren-soft); border-radius: 9px; padding: 12px 14px; }
+.sample h3 { font-size: 13.5px; font-weight: 600; }
+.sample li { margin-top: 3px; font-size: 14px; }
+.seed { margin-top: 12px; color: var(--dim); }
+
+.state { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; width: 100%; max-width: calc(var(--col) + 48px); margin: 0 auto; padding: 24px; }
+.state img { height: 190px; mix-blend-mode: multiply; display: block; margin-bottom: 12px; }
+.state .jt { font-size: 34px; }
+.state p { margin-top: 6px; font-size: 16px; color: var(--dim); }
+
+.learned { flex: 1; min-height: 0; overflow: auto; padding: 28px 40px; }
+.learned .inner { max-width: var(--col); margin: 0 auto; }
+.learned > .inner > p { margin-top: 6px; color: var(--dim); font-size: 15px; }
+.learned h3 { margin-top: 24px; font-size: 15px; font-weight: 600; }
+.learned li { font: 400 16.5px/1.4 var(--read); margin-top: 6px; }
+.learned li.is-new { color: var(--wren); animation: ink 700ms linear both; }
+
+/* Footer: what just happened, and how to take it back */
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 12px; font-size: 14px; }
+.foot .say { font-weight: 500; }
+.foot kbd { min-width: 19px; height: 19px; padding: 0 4px; border-radius: 4px; display: inline-grid; place-items: center; font: 600 11px var(--ui); background: rgb(26 37 32 / .09); color: var(--dim); }
+.s { height: 32px; padding: 0 9px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
+.s:hover { background: var(--sheet); }
+.s .ic { width: 15px; height: 15px; }
+.s kbd { min-width: 19px; height: 19px; padding: 0 4px; border-radius: 4px; display: inline-grid; place-items: center; font: 600 11px var(--ui); background: rgb(26 37 32 / .09); color: var(--dim); }
+.s-main { color: var(--wren); box-shadow: inset 0 0 0 1px var(--wren); }
+.s-main:hover { background: var(--wren-soft); }
+.push { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
+.foot-cv [data-g=company] { display: inline-block; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; order: 3; }
+.chip { height: 28px; padding: 0 8px 0 5px; border-radius: 7px; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; background: #fff; box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
+.chip:hover { background: var(--sheet); }
+.chip.on { background: var(--ink); color: var(--sheet); box-shadow: none; }
+.chip.on kbd { background: rgb(255 255 255 / .2); color: var(--sheet); }
+.note { flex: 1; height: 36px; min-width: 240px; padding: 0 12px; background: #fff; border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); font-size: 14.5px; user-select: text; -webkit-user-select: text; }
+
+body[data-foot=none] .foot, body[data-foot=hint] .foot, body[data-summary="0"] .if-summary,
+body:not([data-detail=job]) .if-job, body:not([data-detail=wait]) .if-wait, body:not([data-detail=done]) .if-done, body:not([data-detail=learned]) .if-learned,
+body:not([data-view=today]) .if-today, body:not([data-view=saved]) .if-saved,
+body[data-hasjob="0"] .if-hasjob, body[data-hasjob="1"] .if-nojob,
+body[data-wild="0"] .if-wild, body[data-sub="0"] .if-sub, body[data-skipped="0"] .if-skipped, body[data-question="0"] .if-question, body[data-idle="0"] .if-idle, body[data-changed="0"] .if-changed,
+body:not([data-foot=yes]) .foot-yes, body:not([data-foot=no]) .foot-no, body:not([data-foot=skip]) .foot-skip, body:not([data-foot=flash]) .foot-flash,
+body[data-foot=hint] .foot-any, body[data-foot=flash] .foot-any, body[data-foot=skip] .foot-answer, body[data-footcv="0"] .foot-cv,
+body[data-noting="1"] .foot-off, body[data-noting="0"] .foot-on { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .flight { display: none; }
+}
+</style>
+</head>
+<body data-view="today" data-detail="wait" data-foot="hint" data-noting="0" data-wild="0" data-sub="0" data-skipped="0" data-question="0" data-idle="1" data-changed="0" data-hasjob="0" data-footcv="0" data-newlearn="0" data-more="0">
+<div class="app">
+  <aside class="side">
+    <h1 class="wordmark">jobbird</h1>
+    <nav class="nav" aria-label="Main">
+      <button data-nav="today" data-icon="sun">Today <span class="n" data-g="open"></span></button>
+      <button data-nav="saved" data-icon="saved">Saved <span class="n" data-g="savedN"></span></button>
+      <button data-nav="learned" data-icon="leaf">Learned <span class="new">New</span></button>
+    </nav>
+    <div class="work" aria-live="polite">
+      <div data-list="agents"></div>
+      <p class="idle if-idle"><span data-g="log"></span> Next run at 7:00.</p>
+    </div>
+    <div class="meta">
+      <div>Apify: $3.45 of $5 this month</div>
+      <div class="spend"><i></i></div>
+      <div class="mock">Mock: <button data-act="play">replay</button> · <button data-act="finish">finish list</button> · <a href="index.html">overview</a></div>
+    </div>
+  </aside>
+
+  <section class="listpane" aria-label="Jobs">
+    <div class="listhead">
+      <h2><span class="if-today">Today</span><span class="if-saved">Saved</span></h2>
+      <span data-g="listCount"></span>
+      <button class="s s-tiny if-summary" data-act="summary">Summary</button>
+      <span class="mlabel">match</span>
+    </div>
+    <div class="rows">
+      <p class="emptyline if-today">Jobs land here as they're picked.</p>
+      <div class="rows-in" data-list="today"></div>
+      <div class="rows-in" data-list="saved"></div>
+    </div>
+  </section>
+
+  <main class="sheet">
+    <div class="read if-job" tabindex="0" aria-label="Job details">
+      <article class="article" data-article>
+        <div class="sample if-changed">
+          <h3>What changed in this CV (sample)</h3>
+          <ul>
+            <li>Moved your most relevant project to the top.</li>
+            <li>Shortened three lines.</li>
+            <li>Added nothing. Every fact comes from your CV.</li>
+          </ul>
+        </div>
+        <div class="head">
+          <div>
+            <h2 class="jt" data-f="title"></h2>
+            <p class="sub if-sub" data-f="sub"></p>
+            <p class="who"><span><span data-f="company"></span><span class="if-hasjob">, <span data-f="city"></span></span></span> <span class="pill if-hasjob"><span data-f="score"></span> match</span> <a class="s if-hasjob" data-link target="_blank" rel="noopener noreferrer" data-icon="open">Open on LinkedIn <kbd>O</kbd></a></p>
+          </div>
+          <img class="plate if-hasjob" data-plate alt="" src="illustrations/web/plate-fairywren.webp">
+        </div>
+        <p class="wild if-wild">Wildcard: outside what you usually pick. Your answer tells jobbird whether to widen.</p>
+        <div class="why if-hasjob">
+          <h3>Why it suits you</h3>
+          <p data-f="reason"></p>
+        </div>
+        <p class="facts if-hasjob" data-f="facts"></p>
+        <div class="ad if-hasjob">
+          <h3>The job ad</h3>
+          <div class="desc" data-desc></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="state if-wait">
+      <img src="illustrations/web/plate-magpie.webp" alt="Painted plate of an Australian magpie.">
+      <h2 class="jt">The morning run is out.</h2>
+      <p>Jobs land in the list as they're picked. You don't need to wait.</p>
+    </div>
+
+    <div class="state if-done">
+      <img src="illustrations/web/plate-frogmouth.webp" alt="Painted plate of a tawny frogmouth.">
+      <h2 class="jt">That's today's jobs.</h2>
+      <p><span data-g="yes"></span> yes, <span data-g="no"></span> no, <span data-g="skippedN"></span> skipped. Next run at 7:00.</p>
+    </div>
+
+    <div class="learned if-learned">
+      <div class="inner">
+        <h2 class="jt">What jobbird has learned</h2>
+        <p>It reads your yes and no answers. This shapes tomorrow's picks.</p>
+        <h3>So far</h3>
+        <ul data-list="noticed"></ul>
+      </div>
+    </div>
+
+    <div class="dock"><div class="dock-in">
+    <div class="foot" aria-live="polite">
+      <span class="say foot-yes foot-off">Saved <span data-g="company"></span>.</span>
+      <span class="say foot-no foot-off">Passed on <span data-g="company"></span>. Why? (optional)</span>
+      <span class="say foot-skip foot-off">Skipped <span data-g="company"></span>. Go back to it any time.</span>
+      <span class="say foot-flash" data-g="flash"></span>
+      <div class="chips foot-no foot-off" data-list="reasons"></div>
+      <div class="push foot-any foot-off">
+        <button class="s s-main foot-yes foot-cv" data-act="foot-cv" data-icon="doc">Make CV for <span data-g="company"></span></button>
+        <button class="s foot-answer" data-act="note" data-icon="note">Note <kbd>A</kbd></button>
+        <button class="s" data-act="undo" data-icon="undo">Undo <kbd>U</kbd></button>
+      </div>
+      <span class="say foot-on">Note on <span data-g="company"></span>:</span>
+      <input class="note foot-on" data-note maxlength="1500" aria-label="Note on this answer" placeholder="Type a note, then press Enter">
+      <button class="s foot-on" data-act="note-save">Save note</button>
+    </div>
+    <div class="bar bar-today if-job if-today" role="group" aria-label="Answer">
+      <span class="q" data-g="q"></span>
+      <div class="acts">
+        <button class="b b-ghost" data-act="skip" data-icon="skip">Skip <kbd>S</kbd></button>
+        <button class="b b-plain" data-act="no" data-icon="x">No <kbd>N</kbd></button>
+        <button class="b b-yes" data-act="yes" data-icon="check">Yes <kbd>Y</kbd></button>
+      </div>
+    </div>
+    <div class="bar bar-saved if-job if-saved"><div data-cvtool></div></div>
+    <div class="bar if-done">
+      <span class="q">What next?</span>
+      <div class="acts">
+        <button class="b b-plain if-skipped" data-act="again" data-icon="skip">Go through skipped</button>
+        <button class="b b-yes" data-act="see-saved" data-icon="saved">See saved jobs</button>
+      </div>
+    </div>
+    <div class="bar askbar if-learned if-question">
+      <span class="q">You've said no to 5 consulting firms. Stop showing them?</span>
+      <div class="acts">
+        <button class="b b-plain" data-act="keep-firms">No, keep them</button>
+        <button class="b b-yes" data-act="stop-firms">Yes, stop</button>
+      </div>
+    </div>
+    </div></div>
+  </main>
+</div>
+
+<template data-tpl="agent">
+  <div class="agent">
+    <div class="agent-title" data-a="title"></div>
+    <div class="wait" data-a-wait>Waiting its turn</div>
+    <div class="flight agent-art" aria-hidden="true">
+      <svg class="line" viewBox="0 0 176 46" width="176" height="46"><path class="sky" d="M2,40 C44,4 132,4 174,40"/><path class="flown" pathLength="1" d="M2,40 C44,4 132,4 174,40"/></svg>
+      <svg class="wren" viewBox="0 0 32 24"><path fill="currentColor" d="M8 15C8 10.500 12 8 16.500 8c2.500 0 4.500 1 6 2.500l4.500 1-3.600 1.700C23 17.500 19.500 20 15.500 20 11 20 8 18.500 8 15z"/><path fill="currentColor" d="M9.500 15 2 6.500l2.600-1.300L12 12z"/><path class="wing" fill="currentColor" d="M13 12c-.5-5 1.500-9 6-11 .5 4.500-.5 9-3 12.500z"/><circle cx="20.500" cy="11" r="1" fill="#fbfbf6"/></svg>
+    </div>
+    <ol class="steps" data-a-steps></ol>
+  </div>
+</template>
+<!--ENGINE--><script>
+// Mock of jobbird as a desktop app: a list on the left, one job open on the right. Nothing here talks to a server.
+(() => {
+  const D = {"jobs": [{"id": "4437972851", "title": "Site Reliability Engineer Intern (Technical Infrastructure) - 2027 Start (BS/MS)", "company": "TikTok", "location": "Sydney, New South Wales, Australia", "posted": "2026-10-21", "applicants": 162, "easy": false, "workplace": "", "employment": "internship", "salary": "", "score": 85, "reason": "You'd get a 2027 TikTok SRE internship in Sydney, which fits your window and your lean toward infrastructure and platform work at a large tech company.", "desc": "Responsibilities\n\nAbout the Team\n\nWe manage critical infrastructure systems across storage, computing, and databases. As a leading SRE team at TikTok's Technical Infrastructure, we solve complex scalability challenges through expert system design and automation. You'll work independently on diverse projects while receiving strong mentorship, applying your skills in coding, algorithms, and systems architecture to maintain reliable infrastructure at scale.\n\nOur team combines technical excellence with a collaborative culture that values intellectual curiosity and diverse perspectives. We provide an environment where engineers can take ownership of projects while growing their expertise in large-scale system design and operations.\n\nResponsibilities\n\n Reliability Oversight: Ensure the unwavering performance and efficiency of our core infrastructure, establishing reliability standards and recovery SOPs. Technical Troubleshooting: Investigate and resolve technical issues, conduct bottleneck analyses, and orchestrate enhancements to our system's high availability architecture. Efficiency Mastery: Develop automated operation solutions for large-scale systems, collaborating closely with system development teams to facilitate seamless iteration. Cost Optimization: Manage the intricacies of millions of CPUs by implementing delivery standards, monitoring systems, and strategizing budgets for the optimization of company costs.", "url": "https://www.linkedin.com/jobs/view/4437972851/"}, {"id": "4479471003", "title": "Graduate Engineer", "company": "Mable", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-22", "applicants": 160, "easy": false, "workplace": "hybrid", "employment": "full_time", "salary": "", "score": 78, "reason": "You fit this Melbourne graduate engineer role at a healthtech platform, a real product team in a non-tech sector that your Learned preferences favour, with no clearance or citizenship barrier in the posting.", "desc": "HomeMade, Mable, Leap In! And Mable Direct Are Entities Under The Attain Healthtech Group Of Companies. While Our Companies Are Diverse, Three Similarities Bind Us\n\n We exist to create lasting, positive change across the entire care and support sector - impacting more lives, elevating standards and shaping the future of care We believe in technology as an enabler We’re driven by helping customers attain better outcomes\n\nThis position is part of the Mable team.\n\nAbout Mable\n\nMable is one of Australia's leading and fastest-growing healthtech platforms. As a purpose-driven company, we are where thousands of people with disability and older Australians have connected with independent support workers of their choosing and on terms that suit them.\n\nWith more than 25 million hours of support facilitated since 2014, it's no wonder we have been recognised on the AFR's Top 100, Deloitte Tech Fast 50, were previously awarded Australian Growth & Technology Growth Company of the Year.\n\nBy working at Mable, you will join a high productivity and dynamic team environment, leading to meaningful change in Australia's care and support sectors.\n\nTo find out more, visit https://mable.com.au/\n\nAbout The Role\n\nReady to break into tech and build a career as a great engineer? At Attain, we’re looking for curious, driven people with a hunger to learn and the ambition to keep getting better.\n\nYou’ll join a technology focused organisation where learning is part of the journey.", "url": "https://www.linkedin.com/jobs/view/4479471003/"}, {"id": "4472104754", "title": "EOI - Evoenergy Engineering Summer Vacation Program", "company": "Evoenergy ACT", "location": "Canberra, Australian Capital Territory, Australia", "posted": "2026-10-21", "applicants": 102, "easy": false, "workplace": "", "employment": "contract", "salary": "", "score": 40, "reason": "You're eligible as a penultimate-year student with working rights, and any internship is fair game, but this is electrical network engineering rather than software and sits in Canberra, not Melbourne or Sydney.", "desc": "About The Program\n\nExpress your interest in joining us for the student vacation period over summer. We will provide you with on the job coaching while you build your technical skills and get the opportunity to work on impactful projects.\n\nThe program will provide invaluable practical experience to conceptualise your studies. We want you to be determined to provide solutions, open to learning new things, passionate about energy and open to thrive in a team environment.\n\nAbout Evoenergy\n\nEvoenergy owns, maintains and operates the electricity distribution network in the ACT and the gas network in the ACT and parts of NSW. We supply safe, reliable and cost-effective electricity to over 200,000 residential and business electricity customers, and over 140,000 gas customers.\n\nAt Evoenergy, we’re focused on safety, reliability, innovation and sustainability. We boast a positive safety culture that encourages and inspires, because the work we do matters to thousands of Canberrans.\n\nWhat will you get to do?\n\nThis role will provide a great opportunity to learn about the breadth of engineering tasks involved in constructing, designing and maintaining an electricity distribution network. From supporting customer-led projects to gaining firsthand experience in commissioning network upgrades, you will be exposed to the full breadth of work undertaken by a Distribution Network Service Provider (DNSP).", "url": "https://www.linkedin.com/jobs/view/4472104754/"}, {"id": "4484416117", "title": "Software Developer Internship", "company": "Ace Talent Recruitment", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-28", "applicants": 32, "easy": true, "workplace": "on_site", "employment": "internship", "salary": "", "score": 78, "reason": "This paid Melbourne on-site internship matches your JavaScript, TypeScript, React, Node, Express and Git skills, and its stated pathway to full-time work fits your plan to build your resume.", "desc": "About The Opportunity\n\nA dynamic talent solutions provider operating at the intersection of tech recruitment and software innovation, we partner with high-growth Australian tech firms to build scalable, modern applications. Our internships offer real-world exposure to Agile development, cloud-native tooling, and end-to-end feature delivery—helping emerging developers launch impactful careers in Australia’s thriving tech ecosystem.\n\nRole & Responsibilities\n\nContribute to front-end and back-end development of enterprise SaaS applications using modern JavaScript/TypeScript frameworks.Collaborate with senior engineers to write, test, and deploy clean, maintainable code within CI/CD pipelines.Participate in Agile ceremonies including sprint planning, daily stand-ups, and retrospectives.Debug, refactor, and document existing codebases to improve performance and readability.Assist in integrating third-party APIs and configuring cloud infrastructure (AWS or Azure).Present sprint deliverables and receive feedback to continuously improve engineering practices.\n\nSkills & Qualifications\n\nMust-HaveJavaScriptTypeScriptReactNode.jsGitRESTful APIsExpress.jsAWSPreferredDockerGraphQLCI/CD pipelines\n\nBenefits & Culture Highlights\n\nOn-site immersive experience in a collaborative, mentor-driven engineering team.Access to real client projects with measurable business impact.Potential pathway to full-time employment based on performance.\n\nNote: This is a paid internship.", "url": "https://www.linkedin.com/jobs/view/4484416117/"}, {"id": "4483518460", "title": "Junior Full Stack Engineer - Hybrid", "company": "Sitemate", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-26", "applicants": 200, "easy": false, "workplace": "hybrid", "employment": "full_time", "salary": "85,000 - 115,000 AUD", "score": 74, "reason": "This Melbourne junior full-stack role at a product company building AI tools for construction fits your goals of shipping real products end to end, with hybrid work and an ownership model.", "desc": "👋 Thanks for stopping by and learning more about this role at Sitemate! ✨🏗️\n\nWe'd love to hear from you 😊 👩‍💻👩🏽‍💻🧑🏿‍💻👨🏻‍💻\n\n📝 Overview\n\nBuild What Matters\n\nThe Full Stack Engineer is an ownership role responsible for product outcomes end-to-end: from shaping technical approaches and building features through to release, reliability, and production performance.\n\nAt Sitemate, engineers combine strong technical craft with product thinking and delivery ownership. You'll work in small, high-trust teams alongside Product Design Managers to define problems, shape solutions, implement clean and scalable systems, and take responsibility for what ships — including how it behaves once live.\n\nEngineering, product, and delivery are not separate handoffs here; they operate as one integrated team. We believe the future of product development in an AI-accelerated world belongs to engineers who can think beyond tickets - they own outcomes and deliver at speed with AI.\n\nEmployment\n\nFull-timeBased: Sydney, Australia or Melbourne, AustraliaRemuneration (Including Super): AUD $85,000 - $115,000 pending your experience\n\nAbout Sitemate\n\nSitemate builds best-in-class software and AI agents for the built world, helping construction, infrastructure and industrial companies work smarter and faster. Our mission is to multiply the engineering power of the built world.", "url": "https://www.linkedin.com/jobs/view/4483518460/"}, {"id": "4482675649", "title": "Forward Deployed Engineer", "company": "Harp Technology", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-25", "applicants": 43, "easy": true, "workplace": "hybrid", "employment": "", "salary": "", "score": 68, "reason": "You fit this hybrid Melbourne forward deployed role well: your client-facing integrations, workflow automation and AI agent work match what it asks for, and the description shows no citizenship or clearance rule, though the posting is cut off before its qualifications.", "desc": "Company Description Harp Technology provides fully managed AI agents that operate in isolated, sandboxed environments to perform real work using dedicated software stacks. These agents can leverage open source tools, databases, and custom-built components, giving clients flexible and secure automation options. The platform offers full audit trails, enabling organizations to maintain transparency and compliance across their AI-driven workflows. All services are hosted on Australian infrastructure, allowing businesses to run critical operations with confidence in data residency and security.\nRole Description The Forward Deployed Engineer is an Australian based role, focused on implementing and customizing Harp’s automation solutions for clients. In this role, the engineer collaborates closely with customers to understand business requirements, designs technical solutions, and integrates AI agents with existing systems and data sources using Harp's platform. Day-to-day responsibilities include developing and maintaining workflows, writing and maintaining client business process documentation, troubleshooting issues and ensuring reliable operations for clients, and working with clients to optimize and expand business process automation goals. The engineer also contributes to the product roadmap, participates in platform reviews, and works with cross-functional teams to optimize performance, security, and observability of deployed workflows.", "url": "https://www.linkedin.com/jobs/view/4482675649/"}], "scores": [85, 80, 80, 78, 78, 78, 74, 74, 72, 72, 72, 68, 68, 68, 66, 66, 62, 62, 62, 62, 62, 62, 62, 62, 60, 60, 60, 60, 60, 58, 58, 56, 55, 55, 55, 55, 55, 55, 50, 50, 50, 50, 50, 50, 50, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 42, 40, 40, 40, 40, 40, 40, 40, 40, 40, 38, 38, 38, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 33, 33, 33, 33, 32, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 28, 28, 28, 28, 28, 28, 28, 26, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 22, 22, 22, 22, 22, 22, 22, 22, 22, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 18, 18, 18, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2], "seeds": {"s1": {"id": "4483271590", "title": "Internship Program, Jan to Feb 2027", "company": "Affinda", "location": "Cremorne, Victoria, Australia", "posted": "2026-10-27", "applicants": 130, "easy": false, "workplace": "on_site", "employment": "internship", "salary": "$1,222.84 per week", "score": 82, "reason": "You'd build an end-to-end AI mini product at a Melbourne scale-up in a 6-week on-site internship, which fits your AI interest, your product-building record and your Jan–Feb 2027 timing before graduation.", "desc": "Dates: 18 Jan – 26 Feb 2027 (6 weeks)Location: Dover House, Cremorne, Melbourne, mostly on-site with some flexibility\nWho we areWe're a 100+ person, Australian owned, global AI company, headquartered in Melbourne and named one of the fastest growing technology companies in Australia.We partner with businesses across the globe to solve their urgent constraints via technology solutions – primarily AI accelerated education, AI products and AI deployed engineering solutions.\nWhat you'll doYou'll build a mini product in one of our product areas, or apply AI to automate and improve a key internal business process which delivers value to stakeholders. There also might be an opportunity to work on a live customer engineering solution.\nWith a lot of support from our team and potentially the other interns, you'll do everything, including product design, the coding (or vibe coding if you’re not a coder), and working with the people who'll use it. We think this is now possible to achieve in 6 weeks with AI and our support. You don't need to come up with the project idea – we'll give you one. But you'll own it end to end. We'll train you up and help you along the way.\nWho we're looking forSmart, curious students who are proficient in AI and keen to join a nimble scale-up. Academic results matter to us, but so does everything else, so still apply if you think you’ll stand out in other ways. We're less interested in perfection than we are in your energy, curiosity and great ideas.Final year", "url": "https://www.linkedin.com/jobs/view/4483271590/"}, "s2": {"id": "4467849689", "title": "Software Engineer", "company": "Maincode", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-10", "applicants": 200, "easy": false, "workplace": "on_site", "employment": "full_time", "salary": "", "score": 66, "reason": "Maincode is a Melbourne AI product company with a production system, which fits your AI and product-company leanings, and the open call for software engineers across any layer gives you a realistic way in.", "desc": "The Mission\n\nWe are building the future of Australian-made AI. We believe it is critical to this country. Our product is Matilda. Maincoders are driven by a singular purpose that goes far beyond just another job. We believe this is our country’s time to shine; requiring a level of selflessness, dedication, and restlessness from everyone involved. For us to succeed in making Australian-made AI world-class, we need people who are tireless, passionate, and completely devoted to the cause. We will always choose someone with spirit, passion, and a true love for what we are building over someone who is highly credentialed but uninspired, because while we can teach skills, we can never teach heart.\n\nWhat We Build\n\nMatilda is a production system, available to use and integrate now. We run inference and model training on our own infrastructure.\n\nWhat We Are Looking For\n\nSoftware engineers. Across any layer of Maincode. Do your research and tell us how you can help.", "url": "https://www.linkedin.com/jobs/view/4467849689/"}, "s3": {"id": "4450312461", "title": "Automation and Integration Engineer", "company": "Worldline", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-11", "applicants": 99, "easy": false, "workplace": "hybrid", "employment": "contract", "salary": "", "score": 50, "reason": "This Melbourne hybrid role builds integrations and AI-enabled workflows in a payments company, which overlaps with your n8n and automation work, though the operations focus is less product-driven.", "desc": "About The Team\n\nWorldline Service Australia (WSA) delivers end-to-end payment services and technology support to Worldline clients within the Australian market. Our team focuses on ensuring reliable payment processing, proactive service management, and a superior customer experience through robust operations, incident response, and continuous improvement.\n\nOur Team\n\nThe Service Delivery function provides operational governance, customer engagement and IT Service Management capability for Worldline Service Australia. The team is responsible for ensuring payment services remain stable, resilient and continuously improving through effective operational processes, customer governance and service assurance.\n\nYour mission\n\nDesign, develop and maintain secure integrations, workflow automation and AI-enabled operational solutions that support the WSA operating model. The role is responsible for connecting business systems, automating operational processes and developing intelligent workflows that improve service delivery, reduce manual processing and support continual improvement.\n\nThe opportunity\n\nWe are looking for an energetic Automation Engineer who can help us develop our customer facing portal integration with our various service management tools who has exposure to banking, finance and payment organisations.\n\nDay-to-day Responsibilities\n\nKey Accountabilities\n\nIntegration Development\n\n Design and develop system integrations between ServiceNow and enterprise platforms. Develop R", "url": "https://www.linkedin.com/jobs/view/4450312461/"}}};
+  const REASONS = { 1: "not my field", 2: "too senior", 3: "location", 4: "company", 5: "visa", 6: "pay", 7: "other" };
+  const NOTICED = [
+    "You lean toward backend, platform and infrastructure roles",
+    "You lean toward internships and graduate roles at large tech companies",
+    "You lean toward Sydney and Melbourne roles",
+    "You lean toward graduate engineering roles where you work on real products",
+    "You lean toward software product companies, including AI and fintech",
+  ];
+  const SEED = [
+    { id: "s1", title: "Internship Program, Jan to Feb 2027", company: "Affinda", cv: "done" },
+    { id: "s2", title: "Software Engineer", company: "Maincode", cv: "none" },
+    { id: "s3", title: "Automation and Integration Engineer", company: "Worldline", cv: "failed" },
+  ];
+  const PLATES = { grad: "plate-magpie", intern: "plate-fairywren", wild: "plate-frogmouth" };
+  const ICONS = {
+    check: '<path d="M4 12.5 9.500 18 20 6.500"/>',
+    x: '<path d="M6 6 18 18M18 6 6 18"/>',
+    skip: '<path d="M5 12h13M13 6.500 18.500 12 13 17.500"/>',
+    open: '<path d="M14 5h5v5M19 5l-8.500 8.500M11 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-5"/>',
+    undo: '<path d="M8.500 5 4 9.500 8.500 14M4 9.500h10a5.500 5.500 0 0 1 0 11h-3"/>',
+    note: '<path d="M5 19h3.500L19 8.500 15.500 5 5 15.500zM13 7.500l3.500 3.500"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400"/>',
+    saved: '<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/>',
+    leaf: '<path d="M5 19C5 10 11 5 20 4c0 9-5 15-13 15M5 20c2-5 5-8 9-10"/>',
+    doc: '<path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v4h4M9 12h6M9 16h6"/>',
+    ring: '<circle cx="12" cy="12" r="7"/>',
+  };
+  const icon = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const $ = (s, r = document) => r.querySelector(s);
+  const words = (x) => (x ? x.replace(/_/g, " ") : "");
+  const cap = (x) => (x ? x[0].toUpperCase() + x.slice(1) : "");
+  const day = (iso) => {
+    const [, m, d] = (iso || "").split("-");
+    return m ? `${+d} ${MONTHS[+m - 1]}` : "Not stated";
+  };
+
+  function splitTitle(title) {
+    const m = title.match(/^(.{12,}?)(?:\s+[(\[]|\s+[-–]\s+)(.*)$/);
+    if (!m) {
+      return [title, ""];
+    }
+    const sub = m[2].replace(/\s*[-–]\s*/g, ", ").replace(/\s*\(/g, ", ").replace(/[)\]]/g, "").replace(/^,\s*/, "");
+    return [m[1], sub];
+  }
+
+  function shape(j, n) {
+    const [main, sub] = splitTitle(j.title);
+    const wild = j.company.startsWith("Evoenergy");
+    const intern = j.employment === "internship" || /intern/i.test(j.title);
+    return { ...j, n, main, sub, wild, kind: wild ? "wild" : intern ? "intern" : "grad", city: (j.location || "Location not stated").split(",")[0] };
+  }
+  const jobs = D.jobs.map(shape);
+  const seedJobs = Object.fromEntries(Object.entries(D.seeds).map(([id, j]) => [id, shape(j, id)]));
+
+  const S = {
+    view: "today",
+    sel: null,
+    savedSel: "s2",
+    arrived: 0,
+    ans: {},
+    ops: [],
+    again: [],
+    saved: SEED.map((r) => ({ ...r })),
+    noticed: NOTICED.slice(0, 3),
+    newNoticed: "",
+    question: false,
+    learnedNew: false,
+    agents: [],
+    log: "Morning run finished at 7:04.",
+    note: false,
+    noteJob: null,
+    flash: "",
+    changedOpen: null,
+  };
+
+  const lastOp = () => S.ops[S.ops.length - 1];
+  const verdictCount = (v) => Object.values(S.ans).filter((a) => a.verdict === v).length;
+  const openCount = () => jobs.slice(0, S.arrived).filter((j) => !S.ans[j.n]).length;
+  const savedRow = () => S.saved.find((r) => r.id === S.savedSel) || null;
+  const rowFor = (n) => S.saved.find((r) => r.job === n) || null;
+  const openJob = () => {
+    if (S.view === "today") {
+      return S.sel === null ? null : jobs[S.sel];
+    }
+    if (S.view === "saved") {
+      const row = savedRow();
+      return row ? (row.job !== undefined ? jobs[row.job] : seedJobs[row.id]) : null;
+    }
+    return null;
+  };
+
+  function facts(j) {
+    const type = cap([words(j.employment), words(j.workplace)].filter(Boolean).join(", ")) || "Type not stated";
+    return [`Posted ${day(j.posted)}`, j.applicants === null ? "" : `${j.applicants} applicants`, type, j.salary || "Pay not stated", j.easy ? "Easy Apply" : "Applies on their own site"].filter(Boolean).join(" · ");
+  }
+
+  function fill(attr, values, root = document) {
+    $$(`[${attr}]`, root).forEach((el) => {
+      const x = values[el.getAttribute(attr)];
+      el.textContent = x === undefined || x === null ? "" : x;
+    });
+  }
+
+  function setList(el, key, build) {
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.replaceChildren(...build());
+    }
+  }
+
+  // Rows for today's jobs are made once, so only a job that just landed animates.
+  function ensureRows() {
+    const box = $("[data-list=today]");
+    while (box.children.length > S.arrived) {
+      box.lastChild.remove();
+    }
+    while (box.children.length < S.arrived) {
+      const j = jobs[box.children.length];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "row";
+      b.dataset.row = j.n;
+      b.innerHTML = `<span class="st"></span><span class="tx"><b></b><small></small></span><span class="sc"></span>`;
+      $("b", b).textContent = j.main;
+      $("small", b).textContent = `${j.company}, ${j.city}`;
+      $(".sc", b).textContent = j.score;
+      box.append(b);
+    }
+  }
+
+  function statusIcon(a) {
+    if (!a) {
+      return "ring";
+    }
+    return a.verdict === "yes" ? "check" : a.verdict === "no" ? "x" : "skip";
+  }
+
+  function cvLabel(row) {
+    return { none: "No CV yet", waiting: "CV waiting", making: "Making CV", failed: "CV stopped", done: "CV ready" }[row.cv];
+  }
+
+  function renderLists() {
+    ensureRows();
+    $$("[data-list=today] .row").forEach((b) => {
+      const n = +b.dataset.row;
+      const a = S.ans[n];
+      const kind = statusIcon(a);
+      if (b.dataset.st !== kind) {
+        b.dataset.st = kind;
+        $(".st", b).innerHTML = icon(kind);
+      }
+      b.classList.toggle("is-sel", S.view === "today" && S.sel === n);
+      b.setAttribute("aria-current", S.view === "today" && S.sel === n ? "true" : "false");
+    });
+    const savedBox = $("[data-list=saved]");
+    setList(savedBox, S.saved.map((r) => `${r.id}:${r.cv}`).join(), () =>
+      S.saved.map((r) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `row cv-${r.cv}`;
+        b.dataset.saved = r.id;
+        b.innerHTML = `<span class="st">${icon("saved")}</span><span class="tx"><b></b><small></small><em></em></span>`;
+        $("b", b).textContent = r.title;
+        $("small", b).textContent = r.company;
+        $("em", b).textContent = cvLabel(r);
+        return b;
+      }),
+    );
+    $$("[data-list=saved] .row").forEach((b) => {
+      b.classList.toggle("is-sel", b.dataset.saved === S.savedSel);
+      b.setAttribute("aria-current", b.dataset.saved === S.savedSel ? "true" : "false");
+    });
+  }
+
+  function renderArticle(job, row) {
+    const key = job ? `j${job.n}` : row ? row.id : "";
+    const article = $("[data-article]");
+    if (article.dataset.key === key) {
+      return;
+    }
+    article.dataset.key = key;
+    $(".read").scrollTop = 0;
+    if (!job) {
+      fill("data-f", { title: row ? row.title : "", sub: "", company: row ? row.company : "", city: "", score: "", reason: "", facts: "" });
+      $("[data-desc]").replaceChildren();
+      return;
+    }
+    fill("data-f", { title: job.main, sub: job.sub, company: job.company, city: job.city, score: job.score, reason: job.reason, facts: facts(job) });
+    $$("[data-link]").forEach((el) => {
+      el.href = job.url;
+    });
+    $("[data-plate]").src = `illustrations/web/${PLATES[job.kind]}.webp`;
+    const isHead = (t) => t.length < 40 && !/[.:;,]$/.test(t);
+    const paras = job.desc.split(/\n{2,}/).map((t) => t.replace(/\n/g, " ").trim()).filter(Boolean);
+    $("[data-desc]").replaceChildren(
+      ...paras
+        .filter((t, i) => !(isHead(t) && paras[i + 1] && isHead(paras[i + 1])))
+        .map((t) => {
+          const p = document.createElement("p");
+          p.textContent = t;
+          p.className = isHead(t) ? "h" : "";
+          return p;
+        }),
+    );
+    if (job.desc.length >= 1500 && $("[data-desc]").lastChild) {
+      $("[data-desc]").lastChild.textContent += "…";
+    }
+  }
+
+  function cvTool(row) {
+    const key = row ? `${row.id}:${row.cv}:${row.cv === "waiting" && active ? active.id : ""}` : "";
+    const box = $("[data-cvtool]");
+    setList(box, key, () => {
+      if (!row) {
+        return [];
+      }
+      const wrap = document.createElement("template");
+      if (row.cv === "none") {
+        wrap.innerHTML = `<span class="q">Next, make a CV for ${row.company}.</span><div class="acts"><button class="b b-yes" data-cv="${row.id}">${icon("doc")}Make tailored CV <kbd>C</kbd></button></div>`;
+      } else if (row.cv === "failed") {
+        wrap.innerHTML = `<span class="q q-err">The truth check stopped this CV.</span><div class="acts"><button class="b b-yes" data-cv="${row.id}">${icon("doc")}Try again <kbd>C</kbd></button></div>`;
+      } else if (row.cv === "waiting") {
+        const ahead = active && active.arg !== row ? active.title : "";
+        wrap.innerHTML = `<span class="q">${ahead ? `Waiting for: ${ahead}` : "Starting soon."}</span>`;
+      } else if (row.cv === "making") {
+        wrap.innerHTML = `<span class="q making"><span data-cvlive>Making the CV</span><i class="meter"><i data-cvbar></i></i></span>`;
+      } else {
+        wrap.innerHTML = `<span class="q">Your CV is ready.</span><div class="acts"><button class="b b-plain" data-act="changed">What changed</button><button class="b b-yes" data-act="pdf">${icon("doc")}Open CV</button></div>`;
+      }
+      return [...wrap.content.childNodes];
+    });
+  }
+
+  // The footer belongs to sorting. It stays out of the way in the other views.
+  function footMode(detail) {
+    if (S.flash) {
+      return "flash";
+    }
+    if (S.view !== "today") {
+      return "none";
+    }
+    const op = lastOp();
+    if (op) {
+      return S.ans[op.n].verdict;
+    }
+    return detail === "job" ? "hint" : "none";
+  }
+
+  // A soft shadow on the buttons' tray says there's more of the job to read.
+  function moreBelow() {
+    const r = $(".read");
+    document.body.dataset.more = r.scrollHeight - r.clientHeight - r.scrollTop > 4 ? "1" : "0";
+  }
+
+  function render() {
+    const b = document.body;
+    const job = openJob();
+    const row = S.view === "saved" ? savedRow() : null;
+    const today = S.view === "today";
+    const detail = S.view === "learned" ? "learned" : !today ? "job" : S.sel !== null ? "job" : S.arrived < jobs.length ? "wait" : "done";
+    b.dataset.view = S.view;
+    b.dataset.detail = detail;
+    b.dataset.foot = footMode(detail);
+    b.dataset.noting = S.note ? "1" : "0";
+    b.dataset.wild = job && job.wild ? "1" : "0";
+    b.dataset.hasjob = job ? "1" : "0";
+    b.dataset.sub = job && job.sub ? "1" : "0";
+    b.dataset.skipped = verdictCount("skip") ? "1" : "0";
+    b.dataset.question = S.question ? "1" : "0";
+    b.dataset.idle = S.agents.length ? "0" : "1";
+    b.dataset.summary = today && S.sel !== null && S.arrived === jobs.length && !openCount() ? "1" : "0";
+    b.dataset.newlearn = S.question || S.learnedNew ? "1" : "0";
+    b.dataset.changed = row && S.changedOpen === row.id ? "1" : "0";
+
+    const open = openCount();
+    const a = today && S.sel !== null ? S.ans[S.sel] : null;
+    b.dataset.ans = a ? a.verdict : "";
+    const who = job ? job.company : "";
+    const qText = !a ? `Worth applying to ${who}?` : a.verdict === "yes" ? `You said yes to ${who}. Change it?` : a.verdict === "no" ? `You said no to ${who}. Change it?` : `You skipped ${who}. Answer now?`;
+    const op = lastOp();
+    const opJob = op ? jobs[op.n] : null;
+    fill("data-g", {
+      open: open || "",
+      savedN: S.saved.length,
+      listCount: today ? (S.arrived < jobs.length ? "Picking now" : open ? `${open} left` : "All done") : `${S.saved.length} jobs`,
+      q: qText,
+      yes: verdictCount("yes"),
+      no: verdictCount("no"),
+      skippedN: verdictCount("skip"),
+      log: S.log,
+      flash: S.flash,
+      company: opJob ? opJob.company : "",
+    });
+
+    renderLists();
+    if (detail === "job") {
+      renderArticle(job, row);
+    }
+    cvTool(row);
+
+    const op2 = op && S.ans[op.n];
+    const tags = op2 && op2.tags ? op2.tags : [];
+    setList($("[data-list=reasons]"), tags.join(), () =>
+      Object.entries(REASONS).map(([k, label]) => {
+        const c = document.createElement("button");
+        c.type = "button";
+        c.className = "chip" + (tags.includes(k) ? " on" : "");
+        c.dataset.tag = k;
+        c.setAttribute("aria-pressed", tags.includes(k));
+        const key = document.createElement("kbd");
+        key.textContent = k;
+        c.append(key, label);
+        return c;
+      }),
+    );
+    const opRow = op ? rowFor(op.n) : null;
+    b.dataset.footcv = opRow && opRow.cv === "none" ? "1" : "0";
+
+    setList($("[data-list=noticed]"), S.noticed.join("|") + S.newNoticed, () =>
+      S.noticed.map((t) => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        li.className = t === S.newNoticed ? "is-new" : "";
+        return li;
+      }),
+    );
+
+    moreBelow();
+    $$(".nav button").forEach((n) => {
+      n.classList.toggle("now", n.dataset.nav === S.view);
+      n.setAttribute("aria-current", n.dataset.nav === S.view ? "page" : "false");
+    });
+    const sel = $(".listpane .row.is-sel");
+    if (sel) {
+      sel.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  // Agents run one at a time, like the real server's one background thread.
+  const PLANS = {
+    run: () => ({
+      title: "Morning run",
+      steps: [
+        { t: "Searching LinkedIn through Apify", ms: 1300 },
+        { t: "Scoring new jobs against your CV", ms: 1900, of: 41 },
+        { t: "Picking today's jobs", ms: 1300, of: jobs.length, on: land },
+      ],
+      done: "Morning run finished at 7:04.",
+    }),
+    learn: (n) => ({
+      title: "Learning from your answers",
+      steps: [
+        { t: `Reading your ${n} ${n === 1 ? "answer" : "answers"}`, ms: 1000 },
+        { t: "Updating what it has learned", ms: 1200, end: addNoticed },
+        { t: "Re-ranking waiting jobs", ms: 1500, of: D.scores.length - jobs.length },
+      ],
+      done: "Re-ranked the waiting jobs.",
+    }),
+    cv: (row) => ({
+      title: `CV for ${row.company}`,
+      steps: [
+        { t: "Reading your CV and facts", ms: 800 },
+        { t: "Rewording lines for this job", ms: 1500, of: 14 },
+        { t: "Truth check against your CV", ms: 1200, of: 14 },
+        { t: "Making the PDF", ms: 600 },
+      ],
+      done: `CV ready for ${row.company}.`,
+    }),
+  };
+
+  let active = null;
+  let uid = 0;
+  let frame = 0;
+
+  function land(n) {
+    while (S.arrived < n) {
+      S.arrived += 1;
+      if (S.sel === null && S.view !== "learned") {
+        S.sel = S.arrived - 1;
+      }
+      render();
+    }
+  }
+
+  function addNoticed(task) {
+    const next = NOTICED.find((t) => !S.noticed.includes(t));
+    if (next) {
+      task.added = next;
+      S.noticed.push(next);
+      S.newNoticed = next;
+      S.learnedNew = S.view !== "learned";
+      render();
+    }
+  }
+
+  function buildCard(t) {
+    const el = $("template[data-tpl=agent]").content.firstElementChild.cloneNode(true);
+    el.classList.add(`is-${t.kind}`);
+    fill("data-a", { title: t.title }, el);
+    $("[data-a-steps]", el).replaceChildren(
+      ...t.steps.map((s) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<svg class="tk" viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2 6.5 5 9.5 10 3"/></svg><span class="txt"></span> <span class="cnt"></span>`;
+        $(".txt", li).textContent = s.t;
+        return li;
+      }),
+    );
+    t.el = el;
+    $("[data-list=agents]").append(el);
+  }
+
+  function startAgent(kind, arg) {
+    const plan = PLANS[kind](arg);
+    const t = { ...plan, id: ++uid, kind, arg, stepAt: -1, total: plan.steps.reduce((sum, s) => sum + s.ms, 0) };
+    S.agents.push(t);
+    buildCard(t);
+    pump();
+    render();
+    return t;
+  }
+
+  function cancelAgent(t) {
+    t.el.remove();
+    clearTimeout(t.cleanup);
+    S.agents = S.agents.filter((x) => x !== t);
+    if (active === t) {
+      cancelAnimationFrame(frame);
+      active = null;
+      pump();
+    }
+  }
+
+  function pump() {
+    if (active) {
+      return;
+    }
+    active = S.agents[0] || null;
+    document.body.dataset.agent = active ? active.kind : "";
+    if (!active) {
+      render();
+      return;
+    }
+    active.el.classList.add("is-running");
+    if (active.kind === "cv") {
+      active.arg.cv = "making";
+    }
+    active.start = performance.now();
+    render();
+    frame = requestAnimationFrame(loop);
+  }
+
+  function setStep(t, i) {
+    const lis = $$("li", $("[data-a-steps]", t.el));
+    lis.forEach((li, k) => {
+      li.className = k < i ? "done" : k === i ? "now" : "todo";
+    });
+    // A background tab can jump several steps at once, so finish every step crossed.
+    for (let k = Math.max(t.stepAt, 0); k < i; k += 1) {
+      const crossed = t.steps[k];
+      if (crossed.of) {
+        lis[k].querySelector(".cnt").textContent = `${crossed.of} of ${crossed.of}`;
+      }
+      if (crossed.on && crossed.of) {
+        crossed.on(crossed.of);
+      }
+      if (crossed.end) {
+        crossed.end(t);
+      }
+    }
+    t.stepAt = i;
+  }
+
+  function loop(now) {
+    const t = active;
+    if (!t) {
+      return;
+    }
+    let left = now - t.start;
+    let i = 0;
+    while (i < t.steps.length - 1 && left >= t.steps[i].ms) {
+      left -= t.steps[i].ms;
+      i += 1;
+    }
+    if (i !== t.stepAt) {
+      setStep(t, i);
+    }
+    const s = t.steps[i];
+    const frac = Math.min(1, left / s.ms);
+    const p = Math.min(1, (now - t.start) / t.total);
+    t.el.style.setProperty("--p", p.toFixed(4));
+    let text = s.t;
+    if (s.of) {
+      const n = Math.ceil(frac * s.of);
+      const cnt = $$("[data-a-steps] .cnt", t.el)[i];
+      const label = `${n} of ${s.of}`;
+      if (cnt.textContent !== label) {
+        cnt.textContent = label;
+      }
+      text = `${s.t}, ${label}`;
+      if (s.on) {
+        s.on(n);
+      }
+    }
+    if (t.kind === "cv" && savedRow() === t.arg) {
+      const live = $("[data-cvlive]");
+      if (live && live.textContent !== text) {
+        live.textContent = text;
+      }
+      const bar = $("[data-cvbar]");
+      if (bar) {
+        bar.style.width = `${(p * 100).toFixed(1)}%`;
+      }
+    }
+    if (now - t.start >= t.total) {
+      finish(t);
+      return;
+    }
+    frame = requestAnimationFrame(loop);
+  }
+
+  function finish(t) {
+    const s = t.steps[t.stepAt];
+    if (s.on && s.of) {
+      s.on(s.of);
+    }
+    if (s.end) {
+      s.end(t);
+    }
+    t.finished = true;
+    $$("li", $("[data-a-steps]", t.el)).forEach((li) => {
+      li.className = "done";
+    });
+    t.el.classList.add("is-finished");
+    t.el.style.setProperty("--p", "1");
+    if (t.kind === "cv") {
+      t.arg.cv = "done";
+    }
+    if (t.kind === "run") {
+      S.question = true;
+    }
+    S.log = t.done;
+    render();
+    t.cleanup = setTimeout(() => {
+      if (active !== t) {
+        return;
+      }
+      t.el.remove();
+      S.agents = S.agents.filter((x) => x !== t);
+      active = null;
+      pump();
+    }, 1000);
+  }
+
+  // Learner: runs after 5 new yes/no answers, or when no job is left to answer.
+  function maybeLearn() {
+    const fresh = Object.values(S.ans).filter((a) => a.verdict !== "skip" && !a.task);
+    const out = S.arrived === jobs.length && !openCount();
+    if (!fresh.length || (fresh.length < 5 && !out)) {
+      return;
+    }
+    const current = S.agents.find((t) => t.kind === "learn" && !t.finished);
+    if (current) {
+      fresh.forEach((a) => {
+        a.task = current;
+      });
+      const n = Object.values(S.ans).filter((a) => a.task === current).length;
+      $("[data-a-steps] .txt", current.el).textContent = `Reading your ${n} answers`;
+      return;
+    }
+    const t = startAgent("learn", fresh.length);
+    fresh.forEach((a) => {
+      a.task = t;
+    });
+  }
+
+  function dropLearned(rec) {
+    if (!rec || !rec.task) {
+      return;
+    }
+    const t = rec.task;
+    if (!t.finished) {
+      Object.values(S.ans).forEach((a) => {
+        if (a.task === t) {
+          a.task = null;
+        }
+      });
+      if (t.added) {
+        S.noticed = S.noticed.filter((line) => line !== t.added);
+        S.newNoticed = "";
+        S.learnedNew = false;
+      }
+      cancelAgent(t);
+      return;
+    }
+    rec.task = null;
+    if (t.added && !Object.values(S.ans).some((a) => a !== rec && a.task === t)) {
+      S.noticed = S.noticed.filter((line) => line !== t.added);
+      S.newNoticed = "";
+      S.learnedNew = false;
+      t.added = null;
+    }
+  }
+
+  function removeRow(row) {
+    S.agents.filter((t) => t.kind === "cv" && t.arg === row).forEach(cancelAgent);
+    if (row.cv === "making" || row.cv === "waiting") {
+      row.cv = "none";
+    }
+    S.saved = S.saved.filter((r) => r !== row);
+    if (S.savedSel === row.id) {
+      S.savedSel = S.saved.length ? S.saved[0].id : null;
+    }
+  }
+
+  function nextOpen(from) {
+    for (let k = 1; k <= S.arrived; k += 1) {
+      const i = (from + k) % S.arrived;
+      if (!S.ans[i]) {
+        return i;
+      }
+    }
+    return S.again.length ? S.again[0] : null;
+  }
+
+  function act(verdict) {
+    if (S.view !== "today" || S.sel === null) {
+      return;
+    }
+    commitNote();
+    const n = S.sel;
+    const prev = S.ans[n] || null;
+    if (prev && prev.verdict === verdict) {
+      // Skipping again only means something while going back through the skipped jobs.
+      if (verdict === "skip" && S.again.includes(n)) {
+        S.ops.push({ n, nav: true, sel: S.sel, again: [...S.again] });
+        S.again = S.again.filter((x) => x !== n);
+        S.sel = nextOpen(n);
+        render();
+      }
+      return;
+    }
+    const wasOpen = !prev || prev.verdict === "skip";
+    const op = { n, prev, sel: S.sel, again: [...S.again] };
+    dropLearned(prev);
+    // A changed answer keeps its note, and its reasons if it's still a no.
+    S.ans[n] = { verdict, tags: verdict === "no" && prev && prev.tags ? [...prev.tags] : [], note: prev ? prev.note : "", task: null };
+    const row = rowFor(n);
+    if (verdict === "yes" && !row) {
+      S.saved.unshift({ id: `j${n}`, job: n, title: jobs[n].main, company: jobs[n].company, cv: "none" });
+      op.added = `j${n}`;
+    } else if (verdict !== "yes" && row) {
+      op.removed = row;
+      op.removedCv = row.cv;
+      op.removedAt = S.saved.indexOf(row);
+      removeRow(row);
+    }
+    S.again = S.again.filter((x) => x !== n);
+    S.ops.push(op);
+    S.flash = "";
+    if (wasOpen) {
+      S.sel = nextOpen(n);
+    }
+    render();
+    maybeLearn();
+  }
+
+  function undo() {
+    commitNote();
+    const op = S.ops.pop();
+    if (!op) {
+      return;
+    }
+    if (op.nav) {
+      S.again = op.again;
+      S.sel = op.sel;
+      S.view = "today";
+      S.flash = "";
+      render();
+      return;
+    }
+    dropLearned(S.ans[op.n]);
+    if (op.prev) {
+      S.ans[op.n] = op.prev;
+    } else {
+      delete S.ans[op.n];
+    }
+    if (op.added) {
+      const row = S.saved.find((r) => r.id === op.added);
+      if (row) {
+        removeRow(row);
+      }
+    }
+    if (op.removed) {
+      S.saved.splice(op.removedAt, 0, op.removed);
+      if (op.removedCv === "making" || op.removedCv === "waiting") {
+        op.removed.cv = "waiting";
+        startAgent("cv", op.removed);
+      }
+    }
+    S.again = op.again;
+    S.sel = op.sel;
+    S.view = "today";
+    S.flash = "";
+    render();
+    maybeLearn();
+  }
+
+  function toggleTag(k) {
+    const op = lastOp();
+    const a = op && S.ans[op.n];
+    if (a && a.verdict === "no" && !S.flash && S.view === "today") {
+      a.tags = a.tags.includes(k) ? a.tags.filter((t) => t !== k) : [...a.tags, k];
+      render();
+    }
+  }
+
+  function openNote() {
+    const op = lastOp();
+    const a = op && S.ans[op.n];
+    if (a && a.verdict !== "skip" && S.view === "today") {
+      S.flash = "";
+      S.note = true;
+      S.noteJob = op.n;
+      render();
+      const input = $("input[data-note]");
+      input.setAttribute("aria-label", `Note on ${jobs[op.n].company}`);
+      input.value = a.note;
+      input.focus();
+    }
+  }
+
+  function closeNote(keep) {
+    const input = $("input[data-note]");
+    if (keep && S.noteJob !== null && S.ans[S.noteJob]) {
+      S.ans[S.noteJob].note = input.value.trim();
+    }
+    S.note = false;
+    S.noteJob = null;
+    input.blur();
+    render();
+  }
+
+  function commitNote() {
+    if (S.note) {
+      closeNote(true);
+    }
+  }
+
+  function setView(view) {
+    commitNote();
+    S.view = view;
+    S.flash = "";
+    if (view === "learned") {
+      S.learnedNew = false;
+    }
+    if (view === "today" && S.sel === null && openCount()) {
+      S.sel = nextOpen(-1);
+    }
+    render();
+  }
+
+  function selectRow(n) {
+    commitNote();
+    S.sel = n;
+    render();
+  }
+
+  function selectSaved(id) {
+    commitNote();
+    S.savedSel = id;
+    S.flash = "";
+    render();
+  }
+
+  function move(step) {
+    commitNote();
+    if (S.view === "today" && S.arrived) {
+      const at = S.sel === null ? (step > 0 ? -1 : S.arrived) : S.sel;
+      S.sel = Math.max(0, Math.min(S.arrived - 1, at + step));
+      render();
+    } else if (S.view === "saved" && S.saved.length) {
+      const at = S.saved.findIndex((r) => r.id === S.savedSel);
+      S.savedSel = S.saved[Math.max(0, Math.min(S.saved.length - 1, at + step))].id;
+      S.flash = "";
+      render();
+    }
+  }
+
+  function again() {
+    commitNote();
+    S.again = jobs.slice(0, S.arrived).filter((j) => S.ans[j.n] && S.ans[j.n].verdict === "skip").map((j) => j.n);
+    S.sel = S.again.length ? S.again[0] : null;
+    render();
+  }
+
+  function makeCv(id) {
+    const row = S.saved.find((r) => r.id === id);
+    if (row && (row.cv === "none" || row.cv === "failed")) {
+      row.cv = "waiting";
+      S.changedOpen = null;
+      startAgent("cv", row);
+    }
+  }
+
+  function clearAgents() {
+    cancelAnimationFrame(frame);
+    S.agents.forEach((t) => {
+      t.el.remove();
+      clearTimeout(t.cleanup);
+    });
+    S.agents = [];
+    active = null;
+    document.body.dataset.agent = "";
+  }
+
+  function silentAnswers() {
+    jobs.forEach((j) => {
+      if (!S.ans[j.n]) {
+        const verdict = j.score >= 74 ? "yes" : "no";
+        S.ans[j.n] = { verdict, tags: [], note: "", task: null };
+        if (verdict === "yes") {
+          S.saved.unshift({ id: `j${j.n}`, job: j.n, title: j.main, company: j.company, cv: "none" });
+        }
+      }
+    });
+  }
+
+  function finishAll() {
+    commitNote();
+    const run = S.agents.find((t) => t.kind === "run" && !t.finished);
+    if (run) {
+      cancelAgent(run);
+      S.log = "Morning run finished at 7:04.";
+      S.question = true;
+    }
+    land(jobs.length);
+    silentAnswers();
+    S.ops = [];
+    S.again = [];
+    S.sel = null;
+    S.flash = "";
+    S.view = "today";
+    render();
+    maybeLearn();
+  }
+
+  function playRun() {
+    clearAgents();
+    Object.assign(S, {
+      view: "today",
+      sel: null,
+      savedSel: "s2",
+      arrived: 0,
+      ans: {},
+      ops: [],
+      again: [],
+      saved: SEED.map((r) => ({ ...r })),
+      noticed: NOTICED.slice(0, 3),
+      newNoticed: "",
+      question: false,
+      learnedNew: false,
+      note: false,
+      noteJob: null,
+      flash: "",
+      changedOpen: null,
+    });
+    $("input[data-note]").blur();
+    startAgent("run");
+  }
+
+  const ACTIONS = {
+    yes: () => act("yes"),
+    no: () => act("no"),
+    skip: () => act("skip"),
+    undo,
+    note: openNote,
+    "note-save": () => closeNote(true),
+    "foot-cv": () => {
+      const op = lastOp();
+      const row = op && rowFor(op.n);
+      if (row) {
+        S.view = "saved";
+        S.savedSel = row.id;
+        makeCv(row.id);
+        render();
+      }
+    },
+    open: () => {
+      const job = openJob();
+      if (job) {
+        window.open(job.url, "_blank", "noopener,noreferrer");
+      }
+    },
+    again,
+    "see-saved": () => setView("saved"),
+    finish: finishAll,
+    play: playRun,
+    "stop-firms": () => {
+      S.question = false;
+      S.flash = "Done. Consulting firms won't show up again.";
+      render();
+    },
+    "keep-firms": () => {
+      S.question = false;
+      S.flash = "Okay. Consulting firms will keep showing up.";
+      render();
+    },
+    summary: () => {
+      commitNote();
+      S.sel = null;
+      render();
+    },
+    pdf: () => {
+      S.flash = "Mock only: the real app opens the PDF here.";
+      render();
+    },
+    changed: () => {
+      S.changedOpen = S.changedOpen === S.savedSel ? null : S.savedSel;
+      render();
+      if (S.changedOpen) {
+        $(".read").scrollTop = 0;
+        moreBelow();
+      }
+    },
+  };
+
+  document.addEventListener("click", (e) => {
+    const hit = e.target.closest("button, a");
+    if (hit && e.detail > 0 && hit.tagName === "BUTTON") {
+      hit.blur();
+    }
+    const nav = e.target.closest("[data-nav]");
+    if (nav) {
+      setView(nav.dataset.nav);
+      return;
+    }
+    const row = e.target.closest("[data-row]");
+    if (row) {
+      selectRow(+row.dataset.row);
+      return;
+    }
+    const saved = e.target.closest("[data-saved]");
+    if (saved) {
+      selectSaved(saved.dataset.saved);
+      return;
+    }
+    const cv = e.target.closest("[data-cv]");
+    if (cv) {
+      makeCv(cv.dataset.cv);
+      return;
+    }
+    const tag = e.target.closest("[data-tag]");
+    if (tag) {
+      toggleTag(tag.dataset.tag);
+      return;
+    }
+    const a = e.target.closest("[data-act]");
+    if (a && ACTIONS[a.dataset.act]) {
+      ACTIONS[a.dataset.act]();
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) {
+      return;
+    }
+    const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+    if (S.note) {
+      if (e.key === "Escape") {
+        closeNote(false);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        closeNote(true);
+      }
+      return;
+    }
+    if (typing) {
+      return;
+    }
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.target.closest(".read")) {
+      e.preventDefault();
+      move(e.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (e.repeat) {
+      return;
+    }
+    const key = e.key.toLowerCase();
+    if (key === "j") {
+      move(1);
+    } else if (key === "k") {
+      move(-1);
+    } else if (key === "u") {
+      if (S.view === "today") {
+        undo();
+      }
+    } else if (key === "a") {
+      e.preventDefault();
+      openNote();
+    } else if (REASONS[key]) {
+      toggleTag(key);
+    } else if (key === "y") {
+      act("yes");
+    } else if (key === "n") {
+      act("no");
+    } else if (key === "s") {
+      act("skip");
+    } else if (key === "o") {
+      ACTIONS.open();
+    } else if (key === "c" && S.view === "saved" && S.savedSel) {
+      makeCv(S.savedSel);
+    }
+  });
+
+  $("input[data-note]").addEventListener("blur", () => {
+    if (S.note) {
+      closeNote(true);
+    }
+  });
+  $(".read").addEventListener("scroll", moreBelow, { passive: true });
+  addEventListener("resize", moreBelow);
+  $$("[data-icon]").forEach((el) => {
+    el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon));
+  });
+  Object.values(PLATES).forEach((name) => {
+    new Image().src = `illustrations/web/${name}.webp`;
+  });
+
+  window.JB = { jobs, S, render };
+
+  // Preview links: #ready skips the run; #empty ends the list; #saved opens the saved jobs.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.has("ready") || hash.has("empty") || hash.has("saved")) {
+    S.arrived = jobs.length;
+    S.sel = 0;
+    S.question = true;
+    if (hash.has("empty")) {
+      silentAnswers();
+      Object.values(S.ans).forEach((a) => {
+        a.task = { finished: true };
+      });
+      S.sel = null;
+    }
+    if (hash.has("saved")) {
+      S.view = "saved";
+    }
+    render();
+  } else {
+    render();
+    // Wait for fonts and images, or a slow load hides the start of the run.
+    window.addEventListener("load", () => {
+      if (!S.agents.length && !S.arrived) {
+        startAgent("run");
+      }
+    }, { once: true });
+  }
+})();
+</script><!--/ENGINE-->
+</body>
+</html>

@@ -1,0 +1,103 @@
+/* Apply screen additions on top of fieldguide.css. Space and type separate things; no dividers. */
+
+/* List: the archived group at the bottom */
+.ap-group { margin: 18px 10px 4px; font-size: 12.5px; font-weight: 600; color: var(--dim); }
+.ap-group-rows { display: grid; gap: 2px; }
+.row.ap-archived b, .row.ap-archived small { opacity: .72; }
+.ap-listempty { padding: 6px 10px; color: var(--dim); font-size: 13.5px; }
+body[data-listmin="1"] .ap-group, body[data-listmin="1"] .ap-listempty { display: none; }
+
+/* Header: tabs, then the quiet side links */
+.panehead.ap-head { padding-right: 16px; flex-wrap: wrap; row-gap: 2px; } /* a narrow sheet puts the side links on a second line */
+.ap-links { margin-left: auto; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ap-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--dim); white-space: nowrap; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: color 120ms, text-decoration-color 120ms; }
+.ap-link:hover { color: var(--ink); text-decoration-color: currentColor; }
+.ap-link .ic { width: 15px; height: 15px; }
+.tab:focus-visible, .ap-link:focus-visible, .ad-peek summary:focus-visible, .oc-opt:focus-within { outline: 2px solid var(--wren); outline-offset: 2px; }
+
+/* A fact this draft used changed */
+.ap-review { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; max-width: 720px; margin: 0 auto 16px; padding: 8px 10px 8px 14px; background: #fbf0c9; color: #5e4a12; font-size: 14px; font-weight: 500; }
+.ap-review span { flex: 1 1 240px; }
+.ap-review .s { background: var(--sheet); }
+
+/* Shared small bits */
+.ap-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ap-cvtools { margin-top: 12px; }
+.ap-cvtools .s[aria-pressed="true"] { background: var(--wren-soft); color: var(--wren-deep); box-shadow: inset 0 0 0 1px var(--wren); }
+.ap-unlock { margin-top: 14px; font-size: 14px; color: var(--ink); font-weight: 500; }
+.ap-hint { font-size: 13px; color: var(--dim); margin: -2px 0 8px; }
+.ap-err { color: var(--err); font-weight: 600; }
+.legend .s { margin-left: 6px; vertical-align: middle; }
+
+/* CV: sources under changed lines */
+.paper .p-line + .p-line { margin-top: 6px; }
+.paper .p-src { margin: 3px 0 0 12px; font: 400 12.5px/1.4 var(--ui); color: var(--dim); }
+.paper .p-src.is-gone { color: var(--err); font-weight: 500; }
+.paper.show-src .p-line { padding: 2px 0; }
+
+/* CV: the truth check stopped */
+.ap-stopped { margin-top: 18px; padding: 14px 16px; background: #f8e3dc; }
+.ap-stopped h3 { font-size: 12.5px; font-weight: 600; color: var(--dim); }
+.ap-stopped-line { margin-top: 4px; font: 400 16px/1.45 var(--read); text-decoration: line-through; text-decoration-color: var(--err); }
+.ap-stopped-why { margin-top: 4px; font-size: 14px; color: var(--err); font-weight: 500; }
+
+/* Answers: the ad snippet and chat proposals */
+.ad-peek { margin-top: 14px; background: var(--soft); padding: 10px 14px; }
+.ad-peek summary { display: flex; gap: 10px; align-items: baseline; cursor: pointer; list-style: none; min-width: 0; }
+.ad-peek summary::-webkit-details-marker { display: none; }
+.ad-peek summary::before { content: ""; flex: none; width: 6px; height: 6px; border-right: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim); transform: rotate(-45deg); transition: transform 150ms; align-self: center; }
+.ad-peek[open] summary::before { transform: rotate(45deg); }
+.ad-peek-t { flex: none; font-size: 12.5px; font-weight: 600; color: var(--dim); }
+.ad-peek-line { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13.5px; color: var(--dim); }
+.ad-peek[open] .ad-peek-line { visibility: hidden; }
+.ad-peek .desc { font-size: 15px; }
+.ad-peek .g-link { margin-top: 8px; font-size: 13px; }
+.f-prop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; padding: 8px 10px; background: var(--wren-soft); font-size: 14px; }
+.f-prop span { flex: 1 1 200px; }
+.chat .g-link { margin-top: 8px; font-size: 13px; }
+
+/* Browser: who's in control */
+.ap-read-wide { padding-top: 20px; }
+.bw-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: 44px; margin-bottom: 8px; padding: 6px 6px 6px 14px; background: var(--wren-soft); color: var(--wren-deep); font-size: 14px; font-weight: 600; }
+.bw-ctl[data-who=you] { background: #fbf0c9; color: #5e4a12; }
+.bw-ctl-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.bw-ctl[data-who=jobbird] .bw-ctl-dot { animation: ap-pulse 1.4s ease-in-out infinite; }
+.bw-ctl-t { flex: 1 1 240px; min-width: 0; }
+.bw-ctl-acts { display: flex; gap: 6px; margin-left: auto; }
+.bw-ctl .s { background: var(--sheet); }
+.bw-st[data-s=done] { background: var(--soft); color: var(--ink); }
+.site-attach { color: #2457c5; font: inherit; text-decoration: underline; cursor: pointer; }
+.site-in[readonly] { background: #fafbfc; }
+@keyframes ap-pulse { 50% { opacity: .35; } }
+
+/* Outcome */
+.oc-grid { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 16px 28px; align-items: start; }
+.oc-block { border: 0; padding: 0; margin: 0; min-width: 0; }
+.oc-block .f-q { display: block; margin-bottom: 6px; padding: 0; }
+.oc-date { width: 100%; height: 38px; }
+.oc-block .f-src { margin-top: 6px; }
+.oc-opts { display: flex; flex-wrap: wrap; gap: 4px; }
+.oc-opt { position: relative; display: inline-flex; align-items: center; height: 38px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--dim); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background 120ms, color 120ms; }
+.oc-opt:hover { background: var(--hover); color: var(--ink); }
+.oc-opt.is-on { background: var(--wren-soft); color: var(--wren-deep); box-shadow: inset 0 0 0 1px var(--wren); }
+.oc-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.oc-result:disabled .oc-opt { cursor: default; opacity: .6; }
+.oc-mail { margin-top: 32px; }
+.oc-mail-head { display: flex; align-items: flex-start; gap: 16px; }
+.oc-mail-head > div { flex: 1; min-width: 0; }
+.oc-mail-head h3 { font-size: 15px; font-weight: 600; }
+.oc-mail-head p { font-size: 14px; color: var(--dim); margin-top: 2px; }
+.r-sugg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; padding: 8px 10px; background: var(--sheet); font-size: 14px; }
+.r-sugg span { flex: 1 1 200px; }
+.r-done { grid-column: 1 / -1; margin-top: 6px; font-size: 13px; color: var(--dim); }
+
+@media (max-width: 1240px) {
+  .ap-links .ap-link-self { display: none; }
+}
+@media (max-width: 900px) {
+  .oc-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bw-ctl[data-who=jobbird] .bw-ctl-dot { animation: none; }
+  .ap-link, .oc-opt, .ad-peek summary::before { transition: none; }
+}

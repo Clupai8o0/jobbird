@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path fill="currentColor" d="M8 32 28 40 20 48Z"/>
+  <rect fill="currentColor" x="26" y="50" width="4" height="8" rx="2"/>
+  <rect fill="currentColor" x="38" y="50" width="4" height="8" rx="2"/>
+  <circle fill="currentColor" cx="32" cy="36" r="20"/>
+  <circle fill="currentColor" cx="24" cy="26" r="12"/>
+  <path fill="#F4B740" d="M16 30H24L20 38Z"/>
+  <path fill="#F4B740" d="M40 34H48A8 8 0 0 1 40 42Z"/>
+  <path fill="#101311" d="M18 24A4 4 0 0 0 22 28 4 4 0 0 0 26 24H24A2 2 0 0 1 22 26 2 2 0 0 1 20 24Z"/>
+</svg>

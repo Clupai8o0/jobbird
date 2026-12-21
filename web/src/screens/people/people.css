@@ -1,0 +1,15 @@
+/* People: the extras decision 11 adds to the mockup's cards (sources, questions, the owner's own record). */
+body[data-view=people] .ppl-emptyline { display: block; }
+.ppl-basis { color: var(--dim); font-size: 14px; }
+.ppl-more ul.ppl-facts { list-style: none; padding-left: 0; display: grid; gap: 8px; }
+.ppl-facts small { display: block; margin-top: 1px; font-size: 13px; color: var(--dim); line-height: 1.4; }
+.ppl-covers { margin-top: 28px; font-size: 14px; color: var(--dim); max-width: 56ch; }
+.ppl-none { color: var(--dim); font-size: 14px !important; }
+.ppl-log { list-style: none !important; padding-left: 0 !important; display: grid; gap: 4px; }
+.ppl-log li { display: flex; align-items: center; gap: 12px; }
+.ppl-lognote { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ppl-yours { margin-top: 8px; }
+.ppl-yours ul { margin-top: 8px; display: grid; gap: 4px; }
+.ppl-yours li { display: flex; gap: 12px; font-size: 15px; line-height: 1.45; }
+.ppl-notelabel { flex: 1 0 100%; font-weight: 600; font-size: 14.5px; }
+.bar .note { min-width: 200px; height: 48px; }

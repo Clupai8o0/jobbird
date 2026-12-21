@@ -340,7 +340,7 @@ export class Wren
   {
     const [x, y] = this.upperPoint(84, 188);
     const n = document.createElement("div");
-    n.className = "note";
+    n.className = "wren-note";
     n.innerHTML = '<svg viewBox="0 0 26 26"><path d="M9 7 q-4 6 0 12"/><path d="M4 4 q-6 9 0 18"/></svg>';
     n.style.left = `${x - this.s.face * 8}px`;
     n.style.top = `${y - 6}px`;

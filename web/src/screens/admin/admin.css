@@ -1,0 +1,7 @@
+/* Admin: what the port adds to the mockup's console (chart focus and hover, table caption, tooltip keys). */
+.a-page .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chart:focus-visible { outline: 2px solid var(--wren); outline-offset: 4px; }
+.chart .bar-g path { transition: opacity 90ms ease; }
+.chart .bar-g.is-dim path { opacity: .45; }
+.tip .tip-key { width: 10px; height: 3px; vertical-align: 3px; }
+.widget.full .chart { display: flex; flex-direction: column; }

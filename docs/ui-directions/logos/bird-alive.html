@@ -37,9 +37,9 @@
     background: radial-gradient(closest-side, rgba(40, 34, 20, .28), rgba(40, 34, 20, 0));
     pointer-events: none;
   }
-  .note, .crumb { position: absolute; pointer-events: none; }
-  .note { width: 26px; height: 26px; margin: -13px 0 0 -13px; animation: note .75s ease-out forwards; }
-  .note path { fill: none; stroke: #5b6470; stroke-width: 2.2; stroke-linecap: round; }
+  .wren-note, .crumb { position: absolute; pointer-events: none; }
+  .wren-note { width: 26px; height: 26px; margin: -13px 0 0 -13px; animation: note .75s ease-out forwards; }
+  .wren-note path { fill: none; stroke: #5b6470; stroke-width: 2.2; stroke-linecap: round; }
   @keyframes note {
     from { opacity: 0; transform: translate(0, 0) scale(.6); }
     25% { opacity: 1; }
@@ -454,7 +454,7 @@ class Wren
   {
     const [x, y] = this.upperPoint(84, 188);
     const n = document.createElement("div");
-    n.className = "note";
+    n.className = "wren-note";
     n.innerHTML = '<svg viewBox="0 0 26 26"><path d="M9 7 q-4 6 0 12"/><path d="M4 4 q-6 9 0 18"/></svg>';
     n.style.left = `${x - this.s.face * 8}px`;
     n.style.top = `${y - 6}px`;

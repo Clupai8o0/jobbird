@@ -1,0 +1,16 @@
+/* Credits: the extras decision 13 adds to the mockup's page (what it buys, the full log, the ask form). */
+.cr-bal { margin-top: 6px; color: var(--dim); font-size: 15px; }
+.cr-bal b { color: var(--ink); font-weight: 600; }
+.cr-reserve { margin-top: 10px; color: var(--dim); font-size: 14px; }
+.cr-lognote, .cr-empty { margin-top: 4px; color: var(--dim); font-size: 14px; }
+[data-list=activity] { margin-top: 6px; }
+[data-list=activity] .a-what { min-width: 0; }
+[data-list=activity] .a-what small { display: block; color: var(--dim); font-size: 13px; }
+[data-list=activity] li.is-in .a-n { color: var(--wren-deep); }
+.cr-more { margin-top: 8px; }
+.askform { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; width: 100%; }
+.askform label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.askform select { height: 48px; min-width: 76px; }
+.ask-why { flex: 1 1 260px; }
+.ask-why .note { height: 48px; min-width: 0; width: 100%; }
+.askform .acts { margin-left: auto; }

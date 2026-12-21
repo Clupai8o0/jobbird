@@ -1,0 +1,41 @@
+/* Today: what the mockup's stylesheet doesn't cover. Fit bands instead of scores, the jobs from earlier, the question
+   card, the footer about the job just answered, and the ask-first bar. Space and type separate things, not lines. */
+
+/* Fit in the list: a word, never a number. Only a strong fit stands out. */
+.listpane .row .sc { font-size: 12px; font-weight: 600; letter-spacing: .01em; }
+.listpane .row .sc[data-band=possible] { color: var(--dim); font-weight: 500; }
+body[data-listmin="1"] .listpane .row .sc { display: none; }
+.row em.earlier { font-weight: 500; color: var(--dim); }
+.pill[data-band=possible] { color: var(--dim); background: var(--soft); }
+
+/* An eligibility rule the ad hints at but doesn't state, beside the reason */
+.why .unknown { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font: 500 14px/1.45 var(--ui); color: var(--dim); }
+.why .unknown .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+
+/* The question, only when the answers back it */
+.askcard { margin: 0 12px 14px 26px; padding: 12px 14px 14px; background: var(--wren-soft); }
+.askcard-q { font-weight: 600; font-size: 14.5px; }
+.askcard-ev { margin-top: 3px; font-size: 13px; color: var(--dim); line-height: 1.4; }
+.askcard-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+/* Under the rows: when the search last ran, and saved jobs still without a CV */
+.listfoot { padding: 14px 12px 6px 26px; display: grid; gap: 4px; justify-items: start; font-size: 13px; color: var(--dim); }
+.listfoot-link, .state-link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); color: var(--dim); font-size: 13px; }
+.listfoot-link:hover, .state-link:hover { color: var(--ink); text-decoration-color: currentColor; }
+.state .state-link { margin-top: 12px; font-size: 14.5px; color: #f2efdc; }
+
+/* The footer is about the job just refused; it sits apart from the next job's Yes and No */
+.foot-asking { margin-bottom: 18px; }
+.foot .foot-why { display: inline-flex; align-items: center; gap: 8px; }
+.foot .foot-why .logo { width: 22px; height: 22px; border-radius: 4px; flex: none; }
+.foot .opt { font-weight: 400; color: var(--dim); }
+.q-next { display: block; font-size: 12px; font-weight: 600; color: var(--dim); letter-spacing: .02em; margin-bottom: 2px; }
+
+/* Asking before a yes's CV is archived */
+.bar-confirm .q { font-weight: 600; }
+.bar-confirm .q-more { display: block; margin-top: 2px; font-weight: 400; font-size: 14.5px; color: var(--dim); }
+.bar-confirm .b kbd { font-size: 10.5px; }
+
+@media (max-width: 900px) {
+  .bar-today .acts, .bar-confirm .acts { flex-wrap: wrap; }
+}

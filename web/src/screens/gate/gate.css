@@ -1,0 +1,10 @@
+/* Setup additions the mockup didn't have (docs/ui-flow.md #18): the facts box on step 2 and the cost note on step 3.
+   Everything else comes from fieldguide.css. */
+.ob-facts .f-src { display: block; margin-top: 6px; }
+.setup-in .ac-in .f-src { display: block; margin-top: 6px; }
+.ob-facts .ac-add { margin-top: 0; }
+.ob-factlist { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 4px; }
+.ob-factlist li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 0 0 2px; font-weight: 500; overflow-wrap: anywhere; }
+.setup-in .ob-cost { margin-top: 6px; }
+.setup-in .ac-area { min-height: 64px; }
+.setup-in .note.ac-area { padding: 8px 10px; }

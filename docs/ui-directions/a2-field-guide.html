@@ -1,0 +1,1034 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jobbird, A: Field guide, as an app</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f1f2ec;
+  --side: #e5e8dd;
+  --step: #d9ddd0;
+  --ink: #1a2520;
+  --dim: #56625a;
+  --wren: #1c4ea6;
+  --wren-deep: #143c82;
+  --err: #9c2f1f;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.5 Spectral, Georgia, serif; font-variant-numeric: lining-nums; overflow: hidden; }
+h1, h2, p, ol, ul, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+a { color: var(--wren); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--wren); outline-offset: 2px; border-radius: 2px; }
+.fell { font-family: "IM Fell Double Pica", Georgia, serif; font-weight: 400; }
+kbd { font: italic 400 14px Spectral, serif; opacity: .72; }
+
+.app { display: grid; grid-template-columns: 232px minmax(0, 1fr) 312px; height: 100vh; min-width: 1100px; }
+
+/* Left: where you are, and what jobbird is doing */
+.side { background: var(--side); display: flex; flex-direction: column; padding: 20px 16px 14px; min-height: 0; overflow: auto; }
+.wordmark { font-size: 30px; font-style: italic; line-height: 1; padding: 0 8px; }
+.nav { margin-top: 20px; }
+.nav li { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 8px; border-radius: 4px; font-size: 16px; color: var(--dim); }
+.nav .now { background: var(--step); color: var(--ink); font-weight: 500; }
+.nav small { font-size: 14px; }
+.work { margin-top: auto; padding: 16px 8px 0; font-size: 14.5px; line-height: 1.35; }
+.idle { color: var(--dim); }
+.agent + .agent { margin-top: 12px; }
+.agent-title { font-weight: 600; }
+.wait { color: var(--dim); font-style: italic; }
+.flight { position: relative; width: 184px; height: 46px; margin: 6px 0 2px; }
+.flight svg.line { position: absolute; inset: 0; overflow: visible; }
+.flight .sky { fill: none; stroke: var(--dim); stroke-width: 1.2; stroke-dasharray: 1 5; stroke-linecap: round; opacity: .7; }
+.flight .flown { fill: none; stroke: var(--wren); stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 0)); }
+.wren { position: absolute; left: 0; top: 0; width: 32px; height: 24px; color: var(--wren); offset-path: path("M2,40 C46,4 138,4 182,40"); offset-distance: calc(var(--p, 0) * 100%); offset-rotate: auto; offset-anchor: 50% 50%; }
+.wren .wing { transform-box: fill-box; transform-origin: 50% 100%; animation: flap 200ms ease-in-out infinite alternate; }
+.is-finished .wren .wing { animation: none; }
+@keyframes flap { from { transform: rotate(-22deg); } to { transform: rotate(26deg); } }
+.steps li { display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 6px; align-items: baseline; color: var(--dim); padding: 1px 0; }
+.steps .tk { width: 12px; height: 12px; color: var(--wren); align-self: center; }
+.steps .txt { grid-column: 2; }
+.steps .tk + .txt { grid-column: 2; }
+.steps .cnt { grid-column: 2; font-style: italic; font-size: 13.5px; }
+.steps .cnt:empty { display: none; }
+.steps .todo { opacity: .55; }
+.steps .now { color: var(--ink); }
+.steps .now .txt { animation: ink 420ms linear both; }
+@keyframes ink { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.foot { margin-top: 12px; padding: 0 8px; font-size: 13.5px; color: var(--dim); line-height: 1.5; }
+.mock { margin-top: 4px; }
+.mock a, .mock button { color: var(--dim); text-decoration: underline; text-underline-offset: 2px; font-size: 13.5px; }
+
+/* Middle: the job */
+.main { display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 18px 48px 16px; }
+.bar { display: flex; align-items: center; gap: 12px; height: 24px; font-size: 14.5px; color: var(--dim); }
+.dots { display: flex; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--step); animation: land 240ms cubic-bezier(.2,.8,.2,1); }
+.dot.is-current { background: var(--ink); }
+.dot.is-yes { background: var(--wren); }
+.dot.is-no { background: var(--dim); }
+@keyframes land { from { transform: translateY(-8px); opacity: 0; } }
+.ask { margin-top: 12px; padding: 8px 12px; background: var(--side); border-radius: 4px; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.ask span { flex: 1; color: var(--wren); font-style: italic; }
+.mini { padding: 2px 10px; border-radius: 3px; background: var(--step); font-size: 14px; }
+.mini:hover { background: #cdd2c3; }
+.mini.text { background: none; color: var(--dim); }
+
+.job { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 18px; align-items: start; margin-top: 16px; }
+.jt { font-size: 32px; line-height: 1.12; font-weight: 400; }
+.sub { font-size: 15px; font-style: italic; color: var(--dim); margin-top: 2px; }
+.company { font-size: 17px; margin-top: 4px; }
+.score { text-align: right; color: var(--wren); line-height: 1; padding-top: 2px; }
+.score b { display: block; font-size: 38px; font-weight: 400; }
+.score span { display: block; font-size: 14px; font-style: italic; margin-top: 2px; }
+.plate { width: 72px; height: 96px; object-fit: contain; mix-blend-mode: multiply; display: block; }
+.rare { margin-top: 10px; color: var(--wren); font-style: italic; font-size: 15.5px; }
+.why { margin-top: 12px; font-size: 18px; line-height: 1.4; max-width: 44em; }
+.facts { margin-top: 8px; font-size: 14.5px; color: var(--dim); }
+.desc { flex: 1; min-height: 0; overflow: auto; margin-top: 14px; padding-right: 12px; font-size: 15.5px; line-height: 1.55; max-width: 46em; scrollbar-width: thin; scrollbar-color: var(--step) transparent; }
+.desc p + p { margin-top: 8px; }
+
+.strip { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 8px; font-size: 14.5px; }
+.strip .said { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 60px; }
+.chips { display: flex; gap: 4px; flex: none; }
+.chip { padding: 2px 8px; border-radius: 3px; background: var(--side); font-size: 13.5px; white-space: nowrap; }
+.chip:hover { background: var(--step); }
+.chip.on { background: var(--ink); color: var(--paper); }
+.chip.on kbd { opacity: 1; }
+.link-btn { color: var(--wren); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.push { margin-left: auto; display: flex; gap: 12px; flex: none; }
+.note { flex: 1; height: 34px; padding: 0 10px; background: var(--side); border: 0; border-radius: 3px; font-size: 15px; min-width: 0; }
+
+.acts { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.btn { height: 44px; min-width: 120px; padding: 0 20px; border-radius: 4px; font-size: 17px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 10px; transition: background-color 100ms ease; }
+.btn.yes { background: var(--wren); color: #f3f6ff; }
+.btn.yes:hover { background: var(--wren-deep); }
+.btn.no { background: var(--step); }
+.btn.no:hover { background: #cdd2c3; }
+.btn.quiet { min-width: 0; padding: 0 10px; color: var(--dim); font-weight: 400; }
+.btn.quiet:hover { color: var(--ink); }
+.open { margin-left: auto; white-space: nowrap; font-size: 15.5px; }
+
+.state { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; max-width: 36em; }
+.state img { height: 200px; mix-blend-mode: multiply; display: block; margin-bottom: 12px; }
+.state p { margin-top: 8px; font-size: 18px; color: var(--dim); }
+.state .btn { margin-top: 16px; }
+
+/* Right: your list */
+.list { background: var(--side); padding: 20px 20px 14px; min-height: 0; overflow: auto; font-size: 15px; display: flex; flex-direction: column; gap: 22px; }
+.list h2 { font-size: 23px; font-weight: 400; line-height: 1.1; margin-bottom: 8px; }
+.nest li { padding: 7px 0; line-height: 1.3; }
+.nest b { font-weight: 500; display: block; }
+.nest .co { color: var(--dim); display: block; }
+.cv { display: block; margin-top: 1px; }
+.cv-btn { color: var(--wren); text-decoration: underline; text-underline-offset: 3px; }
+.cv-link { margin-right: 8px; }
+.cv-busy { color: var(--dim); font-style: italic; }
+.cv-err { color: var(--err); }
+summary { cursor: pointer; color: var(--dim); }
+details ul { margin-top: 6px; }
+details li { padding: 3px 0; line-height: 1.32; }
+details li.is-new { color: var(--wren); animation: ink 700ms linear both; }
+@media (max-width: 1359px) {
+  .app { grid-template-columns: 200px minmax(0, 1fr) 264px; }
+  .main { padding: 18px 32px 16px; }
+  .flight { transform-origin: 0 0; transform: scale(.826); margin-bottom: -6px; }
+}
+@media (prefers-reduced-motion: reduce) { .flight { display: none; } }
+</style>
+<!--ENGINE-STYLE--><style>
+body:not([data-state=job]) .when-job, body:not([data-state=wait]) .when-wait, body:not([data-state=done]) .when-done,
+body:not([data-strip=no]) .if-no, body:not([data-strip=yes]):not([data-strip=no]) .if-answer, body[data-strip=none] .if-strip,
+body[data-noting="1"] .if-not-note, body[data-noting="0"] .if-note, body[data-wild="0"] .if-wild, body[data-sub="0"] .if-sub,
+body[data-skipped="0"] .if-skipped, body[data-checkin="0"] .if-checkin, body[data-idle="0"] .if-idle { display: none !important; }
+[data-desc] p.h { font-weight: 600; }
+.agent:not(.is-running) [data-a-steps], .agent:not(.is-running) .agent-art { display: none; }
+.agent.is-running [data-a-wait] { display: none; }
+.tk path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+li.done .tk path { stroke-dashoffset: 0; transition: stroke-dashoffset 200ms ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; } }
+</style><!--/ENGINE-STYLE-->
+</head>
+<body data-voice="plain">
+<div class="app">
+  <aside class="side">
+    <h1 class="wordmark fell">jobbird</h1>
+    <ul class="nav" aria-label="Stages">
+      <li class="now">Find <small data-g="left"></small></li>
+      <li>Apply <small>later</small></li>
+      <li>Connect <small>later</small></li>
+    </ul>
+    <div class="work" aria-live="polite">
+      <div data-list="agents"></div>
+      <p class="idle if-idle"><span data-g="log"></span> Next run at 7:00.</p>
+    </div>
+    <div class="foot">
+      <div>Apify <span data-g="spend"></span> this month</div>
+      <div class="mock">Mock only: <button data-act="play">replay the run</button> · <button data-act="finish">end queue</button> · <a href="index.html">all</a></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="bar when-job">
+      <ol class="dots" data-list="dots" aria-hidden="true"></ol>
+      <span><span data-g="position"></span> of <span data-g="today"></span> today</span>
+    </div>
+    <div class="ask if-checkin when-job">
+      <span>You've said no to 5 consulting firms. Stop showing them?</span>
+      <button class="mini" data-act="checkin">Yes</button>
+      <button class="mini" data-act="checkin">No</button>
+      <button class="mini text" data-act="checkin">Later</button>
+    </div>
+
+    <div class="job when-job">
+      <div class="head">
+        <div>
+          <h2 class="fell jt" data-f="titleMain"></h2>
+          <p class="sub if-sub" data-f="titleSub"></p>
+          <p class="company"><span data-f="company"></span>, <span data-f="city"></span></p>
+        </div>
+        <div class="score"><b data-f="score"></b><span>match</span></div>
+        <img class="plate" id="plate" alt="" src="illustrations/web/plate-fairywren.webp">
+      </div>
+      <p class="rare if-wild">Wildcard: outside what you usually pick. Your answer tells jobbird whether to widen.</p>
+      <p class="why" data-f="reason"></p>
+      <p class="facts"><span data-f="facts"></span>.</p>
+      <div class="desc" data-desc tabindex="0" aria-label="Job description"></div>
+    </div>
+
+    <div class="state when-wait">
+      <img src="illustrations/web/plate-magpie.webp" alt="Painted plate of an Australian magpie.">
+      <h2 class="fell jt">The morning run is out.</h2>
+      <p>Jobs land here as they're picked. You don't need to wait.</p>
+    </div>
+
+    <div class="state when-done">
+      <img src="illustrations/web/plate-frogmouth.webp" alt="Painted plate of a tawny frogmouth.">
+      <h2 class="fell jt">That's today's jobs.</h2>
+      <p><span data-g="yes"></span> yes, <span data-g="no"></span> no. Next run at 7:00.</p>
+      <button class="btn no if-skipped" data-act="again">Go through the <span data-g="skippedN"></span> you skipped</button>
+    </div>
+
+    <div class="strip" aria-live="polite">
+      <span class="said if-strip if-not-note" data-g="strip"></span>
+      <div class="chips if-no if-not-note" data-list="reasons"></div>
+      <div class="push if-strip if-not-note">
+        <button class="link-btn if-answer" data-act="note">Note <kbd>a</kbd></button>
+        <button class="link-btn" data-act="undo">Undo <kbd>u</kbd></button>
+      </div>
+      <input class="note if-note" data-note maxlength="1500" aria-label="Note on this answer" placeholder="Add a note, then press Enter">
+      <button class="link-btn if-note" data-act="note-save">Save note</button>
+    </div>
+
+    <div class="acts when-job">
+      <button class="btn yes" data-act="yes">Yes <kbd>y</kbd></button>
+      <button class="btn no" data-act="no">No <kbd>n</kbd></button>
+      <button class="btn quiet" data-act="skip">Skip <kbd>s</kbd></button>
+      <a class="open" data-link target="_blank" rel="noopener noreferrer">Open on LinkedIn <kbd>o</kbd></a>
+    </div>
+  </main>
+
+  <aside class="list">
+    <section>
+      <h2 class="fell">Your yeses</h2>
+      <ul class="nest" data-list="nest"></ul>
+    </section>
+    <details data-noticed>
+      <summary>What I've noticed (<span data-g="noticedN"></span>)</summary>
+      <ul data-list="noticed"></ul>
+    </details>
+  </aside>
+</div>
+
+<template data-tpl="nest"><li><b data-n="title"></b><span class="co" data-n="company"></span><span class="cv" data-cvslot></span></li></template>
+<template data-tpl="recap"><li></li></template>
+<template data-tpl="agent">
+  <div class="agent">
+    <div class="agent-title" data-a="title"></div>
+    <div class="wait" data-a-wait>Waiting its turn</div>
+    <div class="flight agent-art" aria-hidden="true">
+      <svg class="line" viewBox="0 0 184 46" width="184" height="46"><path class="sky" d="M2,40 C46,4 138,4 182,40"/><path class="flown" pathLength="1" d="M2,40 C46,4 138,4 182,40"/></svg>
+      <svg class="wren" viewBox="0 0 32 24"><path fill="currentColor" d="M8 15C8 10.500 12 8 16.500 8c2.500 0 4.500 1 6 2.500l4.500 1-3.600 1.700C23 17.500 19.500 20 15.500 20 11 20 8 18.500 8 15z"/><path fill="currentColor" d="M9.500 15 2 6.500l2.600-1.300L12 12z"/><path class="wing" fill="currentColor" d="M13 12c-.5-5 1.500-9 6-11 .5 4.500-.5 9-3 12.500z"/><circle cx="20.500" cy="11" r="1" fill="#e5e8dd"/></svg>
+    </div>
+    <ol class="steps" data-a-steps></ol>
+  </div>
+</template>
+
+<script>
+const PLATES = { grad: "plate-magpie", intern: "plate-fairywren", wild: "plate-frogmouth" };
+for (const name of Object.values(PLATES)) {
+  new Image().src = `illustrations/web/${name}.webp`;
+}
+document.addEventListener("jb:render", (e) => {
+  if (e.detail.job) {
+    const src = `illustrations/web/${PLATES[e.detail.job.kind]}.webp`;
+    const img = document.getElementById("plate");
+    if (!img.src.endsWith(src)) {
+      img.src = src;
+    }
+  }
+});
+</script>
+<!--ENGINE--><script>
+// Mock of jobbird as a daily app. One key answers a job; agents run one at a time in the background. Nothing here talks to a server.
+(() => {
+  const D = {"jobs": [{"id": "4437972851", "title": "Site Reliability Engineer Intern (Technical Infrastructure) - 2027 Start (BS/MS)", "company": "TikTok", "location": "Sydney, New South Wales, Australia", "posted": "2026-10-21", "applicants": 162, "easy": false, "workplace": "", "employment": "internship", "salary": "", "score": 85, "reason": "You'd get a 2027 TikTok SRE internship in Sydney, which fits your window and your lean toward infrastructure and platform work at a large tech company.", "desc": "Responsibilities\n\nAbout the Team\n\nWe manage critical infrastructure systems across storage, computing, and databases. As a leading SRE team at TikTok's Technical Infrastructure, we solve complex scalability challenges through expert system design and automation. You'll work independently on diverse projects while receiving strong mentorship, applying your skills in coding, algorithms, and systems architecture to maintain reliable infrastructure at scale.\n\nOur team combines technical excellence with a collaborative culture that values intellectual curiosity and diverse perspectives. We provide an environment where engineers can take ownership of projects while growing their expertise in large-scale system design and operations.\n\nResponsibilities\n\n Reliability Oversight: Ensure the unwavering performance and efficiency of our core infrastructure, establishing reliability standards and recovery SOPs. Technical Troubleshooting: Investigate and resolve technical issues, conduct bottleneck analyses, and orchestrate enhancements to our system's high availability architecture. Efficiency Mastery: Develop automated operation solutions for large-scale systems, collaborating closely with system development teams to facilitate seamless iteration. Cost Optimization: Manage the intricacies of millions of CPUs by implementing delivery standards, monitoring systems, and strategizing budgets for the optimization of company costs.", "url": "https://www.linkedin.com/jobs/view/4437972851/"}, {"id": "4479471003", "title": "Graduate Engineer", "company": "Mable", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-22", "applicants": 160, "easy": false, "workplace": "hybrid", "employment": "full_time", "salary": "", "score": 78, "reason": "You fit this Melbourne graduate engineer role at a healthtech platform, a real product team in a non-tech sector that your Learned preferences favour, with no clearance or citizenship barrier in the posting.", "desc": "HomeMade, Mable, Leap In! And Mable Direct Are Entities Under The Attain Healthtech Group Of Companies. While Our Companies Are Diverse, Three Similarities Bind Us\n\n We exist to create lasting, positive change across the entire care and support sector - impacting more lives, elevating standards and shaping the future of care We believe in technology as an enabler We’re driven by helping customers attain better outcomes\n\nThis position is part of the Mable team.\n\nAbout Mable\n\nMable is one of Australia's leading and fastest-growing healthtech platforms. As a purpose-driven company, we are where thousands of people with disability and older Australians have connected with independent support workers of their choosing and on terms that suit them.\n\nWith more than 25 million hours of support facilitated since 2014, it's no wonder we have been recognised on the AFR's Top 100, Deloitte Tech Fast 50, were previously awarded Australian Growth & Technology Growth Company of the Year.\n\nBy working at Mable, you will join a high productivity and dynamic team environment, leading to meaningful change in Australia's care and support sectors.\n\nTo find out more, visit https://mable.com.au/\n\nAbout The Role\n\nReady to break into tech and build a career as a great engineer? At Attain, we’re looking for curious, driven people with a hunger to learn and the ambition to keep getting better.\n\nYou’ll join a technology focused organisation where learning is part of the journey.", "url": "https://www.linkedin.com/jobs/view/4479471003/"}, {"id": "4472104754", "title": "EOI - Evoenergy Engineering Summer Vacation Program", "company": "Evoenergy ACT", "location": "Canberra, Australian Capital Territory, Australia", "posted": "2026-10-21", "applicants": 102, "easy": false, "workplace": "", "employment": "contract", "salary": "", "score": 40, "reason": "You're eligible as a penultimate-year student with working rights, and any internship is fair game, but this is electrical network engineering rather than software and sits in Canberra, not Melbourne or Sydney.", "desc": "About The Program\n\nExpress your interest in joining us for the student vacation period over summer. We will provide you with on the job coaching while you build your technical skills and get the opportunity to work on impactful projects.\n\nThe program will provide invaluable practical experience to conceptualise your studies. We want you to be determined to provide solutions, open to learning new things, passionate about energy and open to thrive in a team environment.\n\nAbout Evoenergy\n\nEvoenergy owns, maintains and operates the electricity distribution network in the ACT and the gas network in the ACT and parts of NSW. We supply safe, reliable and cost-effective electricity to over 200,000 residential and business electricity customers, and over 140,000 gas customers.\n\nAt Evoenergy, we’re focused on safety, reliability, innovation and sustainability. We boast a positive safety culture that encourages and inspires, because the work we do matters to thousands of Canberrans.\n\nWhat will you get to do?\n\nThis role will provide a great opportunity to learn about the breadth of engineering tasks involved in constructing, designing and maintaining an electricity distribution network. From supporting customer-led projects to gaining firsthand experience in commissioning network upgrades, you will be exposed to the full breadth of work undertaken by a Distribution Network Service Provider (DNSP).", "url": "https://www.linkedin.com/jobs/view/4472104754/"}, {"id": "4484416117", "title": "Software Developer Internship", "company": "Ace Talent Recruitment", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-28", "applicants": 32, "easy": true, "workplace": "on_site", "employment": "internship", "salary": "", "score": 78, "reason": "This paid Melbourne on-site internship matches your JavaScript, TypeScript, React, Node, Express and Git skills, and its stated pathway to full-time work fits your plan to build your resume.", "desc": "About The Opportunity\n\nA dynamic talent solutions provider operating at the intersection of tech recruitment and software innovation, we partner with high-growth Australian tech firms to build scalable, modern applications. Our internships offer real-world exposure to Agile development, cloud-native tooling, and end-to-end feature delivery—helping emerging developers launch impactful careers in Australia’s thriving tech ecosystem.\n\nRole & Responsibilities\n\nContribute to front-end and back-end development of enterprise SaaS applications using modern JavaScript/TypeScript frameworks.Collaborate with senior engineers to write, test, and deploy clean, maintainable code within CI/CD pipelines.Participate in Agile ceremonies including sprint planning, daily stand-ups, and retrospectives.Debug, refactor, and document existing codebases to improve performance and readability.Assist in integrating third-party APIs and configuring cloud infrastructure (AWS or Azure).Present sprint deliverables and receive feedback to continuously improve engineering practices.\n\nSkills & Qualifications\n\nMust-HaveJavaScriptTypeScriptReactNode.jsGitRESTful APIsExpress.jsAWSPreferredDockerGraphQLCI/CD pipelines\n\nBenefits & Culture Highlights\n\nOn-site immersive experience in a collaborative, mentor-driven engineering team.Access to real client projects with measurable business impact.Potential pathway to full-time employment based on performance.\n\nNote: This is a paid internship.", "url": "https://www.linkedin.com/jobs/view/4484416117/"}, {"id": "4483518460", "title": "Junior Full Stack Engineer - Hybrid", "company": "Sitemate", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-26", "applicants": 200, "easy": false, "workplace": "hybrid", "employment": "full_time", "salary": "85,000 - 115,000 AUD", "score": 74, "reason": "This Melbourne junior full-stack role at a product company building AI tools for construction fits your goals of shipping real products end to end, with hybrid work and an ownership model.", "desc": "👋 Thanks for stopping by and learning more about this role at Sitemate! ✨🏗️\n\nWe'd love to hear from you 😊 👩‍💻👩🏽‍💻🧑🏿‍💻👨🏻‍💻\n\n📝 Overview\n\nBuild What Matters\n\nThe Full Stack Engineer is an ownership role responsible for product outcomes end-to-end: from shaping technical approaches and building features through to release, reliability, and production performance.\n\nAt Sitemate, engineers combine strong technical craft with product thinking and delivery ownership. You'll work in small, high-trust teams alongside Product Design Managers to define problems, shape solutions, implement clean and scalable systems, and take responsibility for what ships — including how it behaves once live.\n\nEngineering, product, and delivery are not separate handoffs here; they operate as one integrated team. We believe the future of product development in an AI-accelerated world belongs to engineers who can think beyond tickets - they own outcomes and deliver at speed with AI.\n\nEmployment\n\nFull-timeBased: Sydney, Australia or Melbourne, AustraliaRemuneration (Including Super): AUD $85,000 - $115,000 pending your experience\n\nAbout Sitemate\n\nSitemate builds best-in-class software and AI agents for the built world, helping construction, infrastructure and industrial companies work smarter and faster. Our mission is to multiply the engineering power of the built world.", "url": "https://www.linkedin.com/jobs/view/4483518460/"}, {"id": "4482675649", "title": "Forward Deployed Engineer", "company": "Harp Technology", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-25", "applicants": 43, "easy": true, "workplace": "hybrid", "employment": "", "salary": "", "score": 68, "reason": "You fit this hybrid Melbourne forward deployed role well: your client-facing integrations, workflow automation and AI agent work match what it asks for, and the description shows no citizenship or clearance rule, though the posting is cut off before its qualifications.", "desc": "Company Description Harp Technology provides fully managed AI agents that operate in isolated, sandboxed environments to perform real work using dedicated software stacks. These agents can leverage open source tools, databases, and custom-built components, giving clients flexible and secure automation options. The platform offers full audit trails, enabling organizations to maintain transparency and compliance across their AI-driven workflows. All services are hosted on Australian infrastructure, allowing businesses to run critical operations with confidence in data residency and security.\nRole Description The Forward Deployed Engineer is an Australian based role, focused on implementing and customizing Harp’s automation solutions for clients. In this role, the engineer collaborates closely with customers to understand business requirements, designs technical solutions, and integrates AI agents with existing systems and data sources using Harp's platform. Day-to-day responsibilities include developing and maintaining workflows, writing and maintaining client business process documentation, troubleshooting issues and ensuring reliable operations for clients, and working with clients to optimize and expand business process automation goals. The engineer also contributes to the product roadmap, participates in platform reviews, and works with cross-functional teams to optimize performance, security, and observability of deployed workflows.", "url": "https://www.linkedin.com/jobs/view/4482675649/"}], "scores": [85, 80, 80, 78, 78, 78, 74, 74, 72, 72, 72, 68, 68, 68, 66, 66, 62, 62, 62, 62, 62, 62, 62, 62, 60, 60, 60, 60, 60, 58, 58, 56, 55, 55, 55, 55, 55, 55, 50, 50, 50, 50, 50, 50, 50, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 42, 40, 40, 40, 40, 40, 40, 40, 40, 40, 38, 38, 38, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 33, 33, 33, 33, 32, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 28, 28, 28, 28, 28, 28, 28, 26, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 22, 22, 22, 22, 22, 22, 22, 22, 22, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 18, 18, 18, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2]};
+  const BIRD = document.body.dataset.voice === "bird";
+  const v = (plain, bird) => (BIRD ? bird : plain);
+  const REASONS = { 1: "not my field", 2: "too senior", 3: "location", 4: "company", 5: "visa", 6: "pay", 7: "other" };
+  const NOTICED = [
+    "leans toward backend, platform and infrastructure roles",
+    "leans toward internships and graduate roles at large tech companies",
+    "leans toward Sydney and Melbourne roles",
+    "leans toward graduate engineering roles where you work on real products",
+    "leans toward software product companies, including AI and fintech",
+  ];
+  const SPEND = { month: 3.45, cap: 5 };
+  const SEED = [
+    { id: "s1", title: "Internship Program, Jan to Feb 2027", company: "Affinda", cv: "done" },
+    { id: "s2", title: "Software Engineer", company: "Maincode", cv: "none" },
+    { id: "s3", title: "Automation and Integration Engineer", company: "Worldline", cv: "failed" },
+  ];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const words = (x) => (x ? x.replace(/_/g, " ") : "");
+  const cap = (x) => (x ? x[0].toUpperCase() + x.slice(1) : "");
+  const day = (iso) => {
+    const [, m, d] = (iso || "").split("-");
+    return m ? `${+d} ${MONTHS[+m - 1]}` : "Not stated";
+  };
+
+  function splitTitle(title) {
+    const m = title.match(/^(.{12,}?)(?:\s+[(\[]|\s+[-–]\s+)(.*)$/);
+    if (!m) {
+      return [title, ""];
+    }
+    const sub = m[2].replace(/\s*[-–]\s*/g, ", ").replace(/\s*\(/g, ", ").replace(/[)\]]/g, "").replace(/^,\s*/, "");
+    return [m[1], sub];
+  }
+
+  const jobs = D.jobs.map((j, n) => {
+    const [main, sub] = splitTitle(j.title);
+    const wild = j.company.startsWith("Evoenergy");
+    const intern = j.employment === "internship" || /intern/i.test(j.title);
+    return { ...j, n, main, sub, wild, kind: wild ? "wild" : intern ? "intern" : "grad", city: (j.location || "Location not stated").split(",")[0] };
+  });
+
+  const S = {
+    queue: [],
+    history: [],
+    skipped: [],
+    arrived: 0,
+    note: false,
+    noteFor: null,
+    checkin: false,
+    nest: SEED.map((r) => ({ ...r })),
+    noticed: NOTICED.slice(0, 3),
+    newNoticed: "",
+    agents: [],
+    log: "Morning run finished at 7:04.",
+  };
+  const answers = () => S.history.filter((h) => h.type === "answer");
+  const last = () => S.history[S.history.length - 1];
+
+  function fields(j) {
+    const type = cap([words(j.employment), words(j.workplace)].filter(Boolean).join(", ")) || "Type not stated";
+    return {
+      titleMain: j.main,
+      titleSub: j.sub,
+      company: j.company,
+      city: j.city,
+      score: j.score,
+      reason: j.reason,
+      facts: [`Posted ${day(j.posted)}`, j.applicants === null ? "" : `${j.applicants} applicants`, type, j.salary || "Pay not stated", j.easy ? "Easy Apply" : "Applies on their own site"].filter(Boolean).join(" · "),
+    };
+  }
+
+  function fill(root, attr, values) {
+    $$(`[${attr}]`, root).forEach((el) => {
+      const x = values[el.getAttribute(attr)];
+      el.textContent = x === undefined || x === null ? "" : x;
+    });
+  }
+
+  function cvMarkup(row) {
+    if (row.cv === "waiting") {
+      return `<span class="cv-busy">Waiting its turn</span>`;
+    }
+    if (row.cv === "making") {
+      return `<span class="cv-busy">${v("Making the CV", "I'm on it")}</span>`;
+    }
+    if (row.cv === "failed") {
+      return `<span class="cv-err">Truth check stopped this one.</span> <button class="cv-btn" data-cv="${row.id}">Try again</button>`;
+    }
+    if (row.cv === "done") {
+      return `<a class="cv-link" href="#">CV (PDF)</a> <a class="cv-link" href="#">What changed</a>`;
+    }
+    return `<button class="cv-btn" data-cv="${row.id}">Make tailored CV</button>`;
+  }
+
+  function stripText(h) {
+    if (h.type === "again") {
+      return "Going through the ones you skipped.";
+    }
+    if (h.type === "skip") {
+      return `Skipped ${jobs[h.job].company}.`;
+    }
+    return `${h.verdict === "yes" ? "Yes" : "No"}: ${jobs[h.job].company}.`;
+  }
+
+  function setList(el, key, build) {
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.replaceChildren(...build());
+    }
+  }
+
+  function render() {
+    const job = S.queue.length ? jobs[S.queue[0]] : null;
+    const b = document.body;
+    const h = last();
+    const a = answers();
+    const yes = a.filter((x) => x.verdict === "yes").length;
+    const state = job ? "job" : S.arrived < jobs.length ? "wait" : "done";
+    b.dataset.state = state;
+    b.dataset.strip = !h ? "none" : h.type === "answer" ? h.verdict : "skip";
+    b.dataset.noting = S.note ? "1" : "0";
+    b.dataset.wild = job && job.wild ? "1" : "0";
+    b.dataset.sub = job && job.sub ? "1" : "0";
+    b.dataset.kind = job ? job.kind : "";
+    b.dataset.skipped = S.skipped.length ? "1" : "0";
+    b.dataset.checkin = S.checkin ? "1" : "0";
+    b.dataset.idle = S.agents.length ? "0" : "1";
+
+    fill(document, "data-g", {
+      left: S.queue.length,
+      today: S.arrived,
+      position: job ? job.n + 1 : S.arrived,
+      yes,
+      no: a.length - yes,
+      skippedN: S.skipped.length,
+      spend: `$${SPEND.month.toFixed(2)} of $${SPEND.cap}`,
+      strip: h ? stripText(h) : "",
+      log: S.log,
+      noticedN: S.noticed.length,
+      nestN: S.nest.length,
+    });
+
+    if (job && job.n !== render.shown) {
+      render.shown = job.n;
+      fill(document, "data-f", fields(job));
+      $$("[data-link]").forEach((el) => {
+        el.href = job.url;
+      });
+      $$("[data-desc]").forEach((el) => {
+        const isHead = (t) => t.length < 40 && !/[.:;,]$/.test(t);
+        const paras = job.desc.split(/\n{2,}/).map((t) => t.replace(/\n/g, " ").trim()).filter(Boolean);
+        el.replaceChildren(
+          ...paras
+            .filter((t, i) => !(isHead(t) && paras[i + 1] && isHead(paras[i + 1])))
+            .map((t) => {
+              const p = document.createElement("p");
+              p.textContent = t;
+              p.className = isHead(t) ? "h" : "";
+              return p;
+            }),
+        );
+        if (job.desc.length >= 1500 && el.lastChild) {
+          el.lastChild.textContent += "…";
+        }
+        el.scrollTop = 0;
+      });
+    }
+    if (!job) {
+      render.shown = null;
+    }
+
+    const tags = h && h.tags ? h.tags : [];
+    $$("[data-list=reasons]").forEach((el) => {
+      setList(el, tags.join(), () =>
+        Object.entries(REASONS).map(([k, label]) => {
+          const c = document.createElement("button");
+          c.type = "button";
+          c.className = "chip" + (tags.includes(k) ? " on" : "");
+          c.dataset.tag = k;
+          c.setAttribute("aria-pressed", tags.includes(k));
+          const key = document.createElement("kbd");
+          key.textContent = k;
+          c.append(key, ` ${label}`);
+          return c;
+        }),
+      );
+    });
+
+    $$("[data-list=noticed]").forEach((el) => {
+      setList(el, S.noticed.join("|"), () =>
+        S.noticed.map((t) => {
+          const li = document.createElement("li");
+          li.textContent = t;
+          li.className = t === S.newNoticed ? "is-new" : "";
+          return li;
+        }),
+      );
+    });
+
+    $$("[data-list=dots]").forEach((el) => {
+      while (el.children.length > S.arrived) {
+        el.lastChild.remove();
+      }
+      while (el.children.length < S.arrived) {
+        el.append(document.createElement("li"));
+      }
+      jobs.slice(0, S.arrived).forEach((j, i) => {
+        const x = a.find((y) => y.job === j.n);
+        el.children[i].className = "dot" + (job && j.n === job.n ? " is-current" : "") + (x ? ` is-${x.verdict}` : "") + (S.skipped.includes(j.n) ? " is-skip" : "");
+      });
+    });
+
+    const nestTpl = document.querySelector("template[data-tpl=nest]");
+    $$("[data-list=nest]").forEach((el) => {
+      setList(el, S.nest.map((r) => `${r.id}:${r.cv}`).join(), () =>
+        S.nest.map((row) => {
+          const li = nestTpl.content.firstElementChild.cloneNode(true);
+          fill(li, "data-n", row);
+          li.querySelector("[data-cvslot]").innerHTML = cvMarkup(row);
+          return li;
+        }),
+      );
+    });
+
+    const recapTpl = document.querySelector("template[data-tpl=recap]");
+    $$("[data-list=recap]").forEach((el) => {
+      el.replaceChildren(
+        ...jobs.map((j) => {
+          const li = recapTpl.content.firstElementChild.cloneNode(true);
+          fill(li, "data-q", fields(j));
+          const x = a.find((y) => y.job === j.n);
+          fill(li, "data-r", { state: x ? (x.verdict === "yes" ? "Yes" : "No") : "Skipped" });
+          li.classList.toggle("is-yes", !!x && x.verdict === "yes");
+          return li;
+        }),
+      );
+    });
+
+    document.dispatchEvent(new CustomEvent("jb:render", { detail: { job, S } }));
+  }
+
+  // Agents run one at a time, like the real server's one background thread.
+  const PLANS = {
+    run: () => ({
+      title: v("Morning run", "Out finding jobs"),
+      steps: [
+        { t: v("Searching LinkedIn through Apify", "Looking through LinkedIn"), ms: 1300 },
+        { t: v("Scoring new jobs against your CV", "Checking them against your CV"), ms: 1900, of: 41 },
+        { t: v("Picking today's jobs", "Bringing you the best ones"), ms: 1300, of: jobs.length, on: land },
+      ],
+      done: `Morning run finished at 7:04.`,
+    }),
+    learn: (n) => ({
+      title: v("Learning from your answers", "Thinking about your answers"),
+      steps: [
+        { t: `Reading your ${n} ${n === 1 ? "answer" : "answers"}`, ms: 1000 },
+        { t: v("Updating what I've noticed", "Updating what I've picked up"), ms: 1200, end: addNoticed },
+        { t: "Re-ranking waiting jobs", ms: 1500, of: D.scores.length - jobs.length },
+      ],
+      done: "Re-ranked the waiting jobs.",
+    }),
+    cv: (row) => ({
+      title: `CV for ${row.company}`,
+      steps: [
+        { t: "Reading your CV and facts", ms: 800 },
+        { t: "Rewording lines for this job", ms: 1500, of: 14 },
+        { t: "Truth check against your CV", ms: 1200, of: 14 },
+        { t: "Making the PDF", ms: 600 },
+      ],
+      done: `CV ready for ${row.company}.`,
+    }),
+  };
+
+  let active = null;
+  let uid = 0;
+  let frame = 0;
+
+  function land(n) {
+    while (S.arrived < n) {
+      S.queue.push(S.arrived);
+      S.arrived += 1;
+      document.dispatchEvent(new CustomEvent("jb:arrive", { detail: { n: S.arrived } }));
+      render();
+    }
+  }
+
+  function addNoticed(task) {
+    const next = NOTICED.find((t) => !S.noticed.includes(t));
+    if (next) {
+      task.added = next;
+      S.noticed.push(next);
+      S.newNoticed = next;
+      $$("details[data-noticed]").forEach((el) => {
+        el.open = true;
+      });
+      render();
+    }
+  }
+
+  function buildCard(t) {
+    const tpl = document.querySelector("template[data-tpl=agent]");
+    const el = tpl.content.firstElementChild.cloneNode(true);
+    el.classList.add(`is-${t.kind}`);
+    fill(el, "data-a", { title: t.title });
+    el.querySelector("[data-a-steps]").replaceChildren(
+      ...t.steps.map((s) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<svg class="tk" viewBox="0 0 12 12" aria-hidden="true"><path pathLength="1" d="M2 6.5 5 9.5 10 3"/></svg><span class="txt"></span> <span class="cnt"></span>`;
+        li.querySelector(".txt").textContent = s.t;
+        return li;
+      }),
+    );
+    t.el = el;
+    $$("[data-list=agents]").forEach((box) => box.append(el));
+  }
+
+  function startAgent(kind, arg) {
+    const plan = PLANS[kind](arg);
+    const t = { ...plan, id: ++uid, kind, arg, stepAt: -1, total: plan.steps.reduce((sum, s) => sum + s.ms, 0) };
+    S.agents.push(t);
+    buildCard(t);
+    pump();
+    render();
+    return t;
+  }
+
+  function cancelAgent(t) {
+    t.el.remove();
+    clearTimeout(t.cleanup);
+    S.agents = S.agents.filter((x) => x !== t);
+    if (active === t) {
+      cancelAnimationFrame(frame);
+      active = null;
+      pump();
+    }
+  }
+
+  function pump() {
+    if (active) {
+      return;
+    }
+    active = S.agents[0] || null;
+    document.body.dataset.agent = active ? active.kind : "";
+    document.body.dataset.astep = "";
+    if (!active) {
+      render();
+      return;
+    }
+    active.el.classList.add("is-running");
+    if (active.kind === "cv") {
+      active.arg.cv = "making";
+    }
+    active.start = performance.now();
+    render();
+    frame = requestAnimationFrame(loop);
+  }
+
+  function setStep(t, i) {
+    const lis = $$("li", t.el.querySelector("[data-a-steps]"));
+    lis.forEach((li, k) => {
+      li.className = k < i ? "done" : k === i ? "now" : "todo";
+    });
+    // A background tab can jump several steps at once, so finish every step crossed.
+    for (let k = Math.max(t.stepAt, 0); k < i; k += 1) {
+      const crossed = t.steps[k];
+      if (crossed.of) {
+        t.el.querySelectorAll("[data-a-steps] .cnt")[k].textContent = `${crossed.of} of ${crossed.of}`;
+      }
+      if (crossed.on && crossed.of) {
+        crossed.on(crossed.of);
+      }
+      if (crossed.end) {
+        crossed.end(t);
+      }
+    }
+    t.stepAt = i;
+    document.body.dataset.astep = String(i);
+  }
+
+  function loop(now) {
+    const t = active;
+    if (!t) {
+      return;
+    }
+    let left = now - t.start;
+    let i = 0;
+    while (i < t.steps.length - 1 && left >= t.steps[i].ms) {
+      left -= t.steps[i].ms;
+      i += 1;
+    }
+    if (i !== t.stepAt) {
+      setStep(t, i);
+    }
+    const s = t.steps[i];
+    const frac = Math.min(1, left / s.ms);
+    t.el.style.setProperty("--p", Math.min(1, (now - t.start) / t.total).toFixed(4));
+    if (s.of) {
+      const n = Math.ceil(frac * s.of);
+      const cnt = t.el.querySelectorAll("[data-a-steps] .cnt")[i];
+      const text = `${n} of ${s.of}`;
+      if (cnt.textContent !== text) {
+        cnt.textContent = text;
+      }
+      if (s.on) {
+        s.on(n);
+      }
+    }
+    if (now - t.start >= t.total) {
+      finish(t);
+      return;
+    }
+    frame = requestAnimationFrame(loop);
+  }
+
+  function finish(t) {
+    const s = t.steps[t.stepAt];
+    if (s.on && s.of) {
+      s.on(s.of);
+    }
+    if (s.end) {
+      s.end(t);
+    }
+    t.finished = true;
+    $$("li", t.el.querySelector("[data-a-steps]")).forEach((li) => {
+      li.className = "done";
+    });
+    t.el.classList.add("is-finished");
+    t.el.style.setProperty("--p", "1");
+    if (t.kind === "cv") {
+      t.arg.cv = "done";
+    }
+    if (t.kind === "run") {
+      S.checkin = true;
+    }
+    S.log = t.done;
+    render();
+    document.dispatchEvent(new CustomEvent("jb:agent-done", { detail: { kind: t.kind } }));
+    t.cleanup = setTimeout(() => {
+      if (active !== t) {
+        return;
+      }
+      t.el.remove();
+      S.agents = S.agents.filter((x) => x !== t);
+      active = null;
+      pump();
+    }, 1000);
+  }
+
+  function maybeLearn() {
+    const fresh = answers().filter((h) => !h.task);
+    const out = !S.queue.length && S.arrived === jobs.length;
+    if (!fresh.length || (fresh.length < 5 && !out)) {
+      return;
+    }
+    // One learner at a time: a running one takes in the extra answers.
+    const current = S.agents.find((t) => t.kind === "learn" && !t.finished);
+    if (current) {
+      fresh.forEach((h) => {
+        h.task = current;
+      });
+      const n = answers().filter((h) => h.task === current).length;
+      current.el.querySelector("[data-a-steps] .txt").textContent = `Reading your ${n} answers`;
+      return;
+    }
+    const t = startAgent("learn", fresh.length);
+    fresh.forEach((h) => {
+      h.task = t;
+    });
+  }
+
+  function releaseLearner(t) {
+    S.history.forEach((h) => {
+      if (h.task === t) {
+        h.task = null;
+      }
+    });
+    if (t.added) {
+      S.noticed = S.noticed.filter((line) => line !== t.added);
+      S.newNoticed = "";
+    }
+    cancelAgent(t);
+  }
+
+  function commitNote() {
+    if (S.note) {
+      closeNote(true);
+    }
+  }
+
+  function answer(verdict) {
+    if (!S.queue.length) {
+      return;
+    }
+    commitNote();
+    const n = S.queue.shift();
+    S.history.push({ type: "answer", job: n, verdict, tags: [], note: "" });
+    if (verdict === "yes") {
+      S.nest.unshift({ id: `j${n}`, job: n, title: jobs[n].main, company: jobs[n].company, cv: "none" });
+    }
+    document.dispatchEvent(new CustomEvent("jb:answer", { detail: { verdict } }));
+    render();
+    maybeLearn();
+  }
+
+  function skip() {
+    if (!S.queue.length) {
+      return;
+    }
+    commitNote();
+    const n = S.queue.shift();
+    S.skipped.push(n);
+    S.history.push({ type: "skip", job: n });
+    render();
+    maybeLearn();
+  }
+
+  function undo() {
+    commitNote();
+    const h = S.history.pop();
+    if (!h) {
+      return;
+    }
+    document.dispatchEvent(new CustomEvent("jb:undo"));
+    if (h.type === "again") {
+      S.skipped = h.jobs;
+      S.queue = S.queue.filter((n) => !h.jobs.includes(n));
+      render();
+      return;
+    }
+    S.queue.unshift(h.job);
+    if (h.type === "skip") {
+      S.skipped = S.skipped.filter((n) => n !== h.job);
+    } else {
+      S.nest = S.nest.filter((r) => r.job !== h.job);
+      S.agents.filter((t) => t.kind === "cv" && t.arg.job === h.job).forEach(cancelAgent);
+      if (h.task && !h.task.finished) {
+        releaseLearner(h.task);
+      } else if (h.task && h.task.added && !S.history.some((x) => x.task === h.task)) {
+        S.noticed = S.noticed.filter((line) => line !== h.task.added);
+        S.newNoticed = "";
+      }
+    }
+    render();
+  }
+
+  function toggleTag(k) {
+    const h = last();
+    if (h && h.type === "answer" && h.verdict === "no") {
+      h.tags = h.tags.includes(k) ? h.tags.filter((t) => t !== k) : [...h.tags, k];
+      render();
+    }
+  }
+
+  function openNote() {
+    const h = last();
+    if (h && h.type === "answer") {
+      S.note = true;
+      S.noteFor = h;
+      render();
+      const input = document.querySelector("input[data-note]");
+      input.value = h.note;
+      input.focus();
+    }
+  }
+
+  function closeNote(keep) {
+    const input = document.querySelector("input[data-note]");
+    if (keep && S.noteFor) {
+      S.noteFor.note = input.value.trim();
+    }
+    S.note = false;
+    S.noteFor = null;
+    input.blur();
+    render();
+  }
+
+  function again() {
+    commitNote();
+    S.history.push({ type: "again", jobs: [...S.skipped] });
+    S.queue = [...S.skipped];
+    S.skipped = [];
+    render();
+  }
+
+  function finishAll() {
+    commitNote();
+    const run = S.agents.find((t) => t.kind === "run" && !t.finished);
+    if (run) {
+      cancelAgent(run);
+      S.log = "Morning run finished at 7:04.";
+      S.checkin = true;
+    }
+    land(jobs.length);
+    while (S.queue.length) {
+      answerSilently(S.queue.shift());
+    }
+    render();
+    maybeLearn();
+  }
+
+  function answerSilently(n) {
+    const verdict = jobs[n].score >= 74 ? "yes" : "no";
+    S.history.push({ type: "answer", job: n, verdict, tags: [], note: "" });
+    if (verdict === "yes") {
+      S.nest.unshift({ id: `j${n}`, job: n, title: jobs[n].main, company: jobs[n].company, cv: "none" });
+    }
+  }
+
+  function clearAgents() {
+    cancelAnimationFrame(frame);
+    S.agents.forEach((t) => {
+      t.el.remove();
+      clearTimeout(t.cleanup);
+    });
+    S.agents = [];
+    active = null;
+    document.body.dataset.agent = "";
+    document.body.dataset.astep = "";
+  }
+
+  function playRun() {
+    clearAgents();
+    S.queue = [];
+    S.history = [];
+    S.skipped = [];
+    S.arrived = 0;
+    S.note = false;
+    S.noteFor = null;
+    document.querySelector("input[data-note]").blur();
+    S.checkin = false;
+    S.newNoticed = "";
+    S.nest = SEED.map((r) => ({ ...r }));
+    S.noticed = NOTICED.slice(0, 3);
+    document.dispatchEvent(new CustomEvent("jb:reset"));
+    startAgent("run");
+  }
+
+  function fillQueue() {
+    S.queue = jobs.map((j) => j.n);
+    S.arrived = jobs.length;
+    S.checkin = true;
+  }
+
+  function makeCv(id) {
+    const row = S.nest.find((r) => r.id === id);
+    if (row && (row.cv === "none" || row.cv === "failed")) {
+      row.cv = "waiting";
+      startAgent("cv", row);
+    }
+  }
+
+  const ACTIONS = {
+    yes: () => answer("yes"),
+    no: () => answer("no"),
+    skip,
+    undo,
+    note: openNote,
+    "note-save": () => closeNote(true),
+    open: () => S.queue.length && window.open(jobs[S.queue[0]].url, "_blank", "noopener,noreferrer"),
+    again,
+    finish: finishAll,
+    play: playRun,
+    checkin: () => {
+      S.checkin = false;
+      render();
+    },
+  };
+
+  document.addEventListener("click", (e) => {
+    const cv = e.target.closest("[data-cv]");
+    if (cv) {
+      makeCv(cv.dataset.cv);
+      return;
+    }
+    const tag = e.target.closest("[data-tag]");
+    if (tag) {
+      toggleTag(tag.dataset.tag);
+      return;
+    }
+    const act = e.target.closest("[data-act]");
+    if (act && ACTIONS[act.dataset.act]) {
+      ACTIONS[act.dataset.act]();
+    }
+    if (e.target.closest("a.cv-link")) {
+      e.preventDefault();
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) {
+      return;
+    }
+    const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+    if (S.note) {
+      if (e.key === "Escape") {
+        closeNote(false);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        closeNote(true);
+      }
+      return;
+    }
+    if (typing) {
+      return;
+    }
+    if (e.key === "u") {
+      undo();
+    } else if (e.key === "a") {
+      e.preventDefault();
+      openNote();
+    } else if (REASONS[e.key]) {
+      toggleTag(e.key);
+    } else if (e.key === "y") {
+      answer("yes");
+    } else if (e.key === "n") {
+      answer("no");
+    } else if (e.key === "s") {
+      skip();
+    } else if (e.key === "o") {
+      ACTIONS.open();
+    }
+  });
+
+  window.JB = { jobs, S, render, scores: D.scores };
+
+  // Preview links: #ready skips the run; #empty ends the queue.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.has("ready") || hash.has("empty")) {
+    fillQueue();
+    if (hash.has("empty")) {
+      while (S.queue.length) {
+        answerSilently(S.queue.shift());
+      }
+      S.history.forEach((h) => {
+        h.task = { finished: true };
+      });
+    }
+    render();
+  } else {
+    render();
+    // Wait for fonts and images, or a slow load hides the start of the run.
+    window.addEventListener("load", () => {
+      if (!S.agents.length && !S.arrived) {
+        startAgent("run");
+      }
+    }, { once: true });
+  }
+})();
+</script><!--/ENGINE-->
+</body>
+</html>

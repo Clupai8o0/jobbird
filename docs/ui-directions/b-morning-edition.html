@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jobbird, direction B: Morning edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --news: #e9e8e3;
+  --news-2: #dfded7;
+  --ink: #131313;
+  --dim: #55544f;
+  --pen: #d0261a;
+  --pen-deep: #a81c12;
+  --bar: 72px;
+}
+* { box-sizing: border-box; }
+html { background: var(--news); }
+body {
+  margin: 0;
+  background: var(--news);
+  color: var(--ink);
+  font: 400 16px/1.45 Newsreader, Georgia, serif;
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums;
+  min-width: 1100px;
+  padding-bottom: calc(var(--bar) + 24px);
+}
+h1, h2, h3, p, ol, ul, figure { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.bodoni { font-family: "Bodoni Moda", "Didot", Georgia, serif; }
+
+.sheet { max-width: 1560px; margin: 0 auto; padding: 0 36px; }
+
+/* Masthead */
+.mast { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 24px; padding-top: 16px; }
+.ear { font-size: 16px; line-height: 1.3; padding-bottom: 12px; }
+.ear.right { text-align: right; }
+.ear b { font-weight: 600; }
+.masthead { font-size: clamp(72px, 7.2vw, 112px); font-weight: 800; line-height: .98; letter-spacing: -0.025em; text-align: center; }
+.date { background: var(--ink); color: var(--news); display: grid; grid-template-columns: 1fr auto 1fr; gap: 24px; padding: 5px 12px; font-size: 15px; margin-top: 6px; }
+.date span:last-child { text-align: right; }
+.date i { opacity: .62; font-style: normal; }
+
+.letter { display: flex; align-items: center; gap: 16px; padding: 10px 12px; background: var(--news-2); font-size: 18px; }
+.letter b { font-weight: 600; color: var(--pen-deep); }
+.letter .acts { margin-left: auto; display: flex; gap: 6px; }
+.mini { padding: 3px 14px; background: var(--ink); color: var(--news); font-size: 16px; transition: background-color 120ms ease; }
+.mini:hover { background: #333; }
+.mini.alt { background: transparent; color: var(--ink); }
+.mini.alt:hover { background: var(--news); }
+
+/* Front page */
+.front { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 40px; margin-top: 20px; }
+.lead { min-width: 0; }
+.headline-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: start; }
+.pen-wrap { position: relative; display: inline-block; isolation: isolate; }
+h1.story { font-size: clamp(60px, 6.3vw, 96px); font-weight: 800; line-height: .98; letter-spacing: -0.022em; }
+body[data-len=long] h1.story { font-size: clamp(44px, 4.4vw, 66px); line-height: 1.02; }
+.pen { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.pen path { fill: none; stroke: var(--pen); stroke-width: 5; stroke-linecap: round; stroke-dasharray: var(--len, 4000); stroke-dashoffset: var(--len, 4000); }
+.pen.still path { transition: none !important; }
+.pen .circle { transition: stroke-dashoffset 460ms cubic-bezier(.4,.1,.3,1); }
+.pen .strike { transition: stroke-dashoffset 260ms cubic-bezier(.4,.1,.3,1); }
+.pen .strike + .strike { transition-delay: 160ms; }
+body[data-mode=yes] .pen .circle { stroke-dashoffset: 0; }
+body[data-mode=no] .pen .strike { stroke-dashoffset: 0; }
+.scorebox { width: 104px; background: var(--ink); color: var(--news); text-align: center; padding: 8px 0 8px; }
+.scorebox b { display: block; font-size: 58px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
+.scorebox span { display: block; font-size: 15px; margin-top: 2px; }
+body[data-band=low] .scorebox, body[data-band=mid] .scorebox { background: var(--dim); }
+
+.byline { margin-top: 20px; font-size: 18px; line-height: 1.35; }
+.byline b { font-weight: 700; }
+.byline .soft { color: var(--dim); }
+.offbeat { margin-top: 12px; color: var(--pen-deep); font-size: 19px; font-style: italic; }
+.standfirst { margin-top: 14px; font-size: 24px; line-height: 1.28; font-weight: 400; max-width: 34em; }
+.body-copy { margin-top: 16px; columns: 2; column-gap: 32px; column-fill: auto; height: calc(23px * 10); overflow: hidden; font-size: 16px; line-height: 23px; }
+.body-copy p + p { margin-top: 0; text-indent: 1.1em; }
+.body-copy p.h, .body-copy p.h + p { text-indent: 0; }
+.only-sub::after { content: "."; }
+body[data-full="1"] .body-copy { height: auto; column-fill: balance; overflow: visible; }
+.more { margin-top: 8px; font-size: 16px; font-style: italic; text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+.more .l { display: none; }
+body[data-full="1"] .more .m { display: none; }
+body[data-full="1"] .more .l { display: inline; }
+
+.rail { min-width: 0; }
+.cut img { width: 100%; display: block; mix-blend-mode: multiply; aspect-ratio: 2 / 1; object-fit: cover; object-position: 50% 22%; }
+.cut figcaption { font-size: 15px; font-style: italic; color: var(--dim); margin-top: 6px; line-height: 1.3; }
+.rail h2 { font-size: 27px; font-weight: 700; margin: 16px 0 8px; letter-spacing: -0.01em; line-height: 1.1; }
+.also li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 4px 0; align-items: baseline; }
+.also .n { font-size: 26px; font-weight: 700; line-height: 1; position: relative; }
+.also .t { font-size: 17px; font-weight: 600; line-height: 1.2; }
+.also .c { color: var(--dim); font-size: 15px; display: block; font-weight: 400; }
+.also .is-no .t span:first-child { text-decoration: line-through; text-decoration-color: var(--pen); text-decoration-thickness: 2px; }
+.also .is-no, .also .is-skip { color: var(--dim); }
+.also .is-yes .n { color: var(--pen); }
+.also .is-yes .n::after { content: ""; position: absolute; left: -7px; top: -7px; width: 42px; height: 38px; border: 2.5px solid var(--pen); border-radius: 50%; transform: rotate(-8deg); }
+
+/* The fold */
+.fold { margin-top: 36px; background: var(--news-2); padding: 20px 24px 28px; display: grid; grid-template-columns: 5fr 4fr 3fr; gap: 40px; }
+.fold h2 { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; margin-bottom: 10px; }
+.filed li { padding: 8px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: baseline; }
+.filed b { font-weight: 600; }
+.filed .co { color: var(--dim); }
+.cv { text-align: right; font-size: 15px; }
+.cv-btn { text-decoration: underline; text-underline-offset: 3px; padding: 0; font-style: italic; color: var(--pen-deep); }
+.cv-link { margin-left: 8px; }
+.cv-busy { font-style: italic; color: var(--dim); }
+.cv-err { color: var(--pen-deep); }
+.learned li { padding: 4px 0; line-height: 1.3; font-size: 17px; }
+.colophon { font-size: 15px; color: var(--dim); line-height: 1.5; }
+.colophon a, .colophon button { text-decoration: underline; text-underline-offset: 3px; padding: 0; color: inherit; }
+
+/* The pen tray */
+.tray { position: fixed; left: 0; right: 0; bottom: 0; background: var(--news); z-index: 2; padding: 12px 36px; box-shadow: 0 -1px 0 rgba(19,19,19,.14), 0 -12px 24px rgba(19,19,19,.06); }
+.tray-in { max-width: 1488px; margin: 0 auto; }
+.row { display: flex; align-items: center; gap: 10px; }
+.btn { height: 48px; padding: 0 22px; font-size: 19px; font-weight: 600; display: inline-flex; align-items: center; gap: 12px; transition: background-color 120ms ease, transform 120ms ease; }
+.btn:active { transform: translateY(1px); }
+.btn.yes { background: var(--pen); color: #fff8f5; }
+.btn.yes:hover { background: var(--pen-deep); }
+.btn.no { background: var(--ink); color: var(--news); }
+.btn.no:hover { background: #333; }
+.btn.quiet { font-weight: 400; padding: 0 12px; color: var(--dim); }
+.btn.quiet:hover { color: var(--ink); }
+kbd { font: italic 400 15px Newsreader, serif; opacity: .78; }
+.spacer { margin-left: auto; }
+.openlink { font-size: 17px; text-decoration: underline; }
+.saved { font-size: 17px; color: var(--dim); }
+.saved button { text-decoration: underline; padding: 0; color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chip { padding: 5px 14px; background: var(--news-2); font-size: 17px; transition: background-color 120ms ease, color 120ms ease; }
+.chip:hover { background: #d3d2ca; }
+.chip.on { background: var(--pen); color: #fff8f5; }
+.note-field { flex: 1; display: flex; align-items: center; gap: 12px; font-size: 18px; font-style: italic; }
+.note-field span { white-space: nowrap; }
+.note-field input { flex: 1; height: 48px; padding: 0 14px; background: var(--news-2); border: 0; font-style: normal; font-size: 18px; }
+
+body[data-leaving="1"] .lead { opacity: 0; transform: translateY(-10px); transition: opacity 180ms ease-out, transform 180ms ease-out; }
+.enter { animation: rise 300ms cubic-bezier(.2,.7,.2,1); }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* Final edition */
+.final { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px; align-items: center; margin-top: 16px; }
+.final h1 { font-size: clamp(72px, 8vw, 128px); font-weight: 800; line-height: .94; letter-spacing: -0.025em; }
+.final p { margin-top: 32px; font-size: 26px; line-height: 1.25; max-width: 28em; }
+.final img { width: 100%; max-height: 62vh; object-fit: contain; display: block; mix-blend-mode: multiply; }
+.final .task { font-style: italic; color: var(--pen-deep); font-size: 20px; }
+.final .btn { margin-top: 20px; }
+</style>
+<!--ENGINE-STYLE--><style>
+body[data-mode=card] .only-answer, body:not([data-mode=no]) .only-no, body:not([data-mode=yes]) .only-yes,
+body[data-mode=yes] .only-card, body[data-mode=no] .only-card { display: none !important; }
+body[data-empty="1"] .hide-empty { display: none !important; }
+body:not([data-empty="1"]) .only-empty { display: none !important; }
+body[data-skipped="0"] .only-skipped, body[data-task="0"] .only-task, body[data-wild="0"] .only-wild, body[data-has-sub="0"] .only-sub { display: none !important; }
+[hidden] { display: none !important; }
+[data-desc] p.h { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
+</style><!--/ENGINE-STYLE-->
+</head>
+<body data-leave-ms="190">
+<div class="sheet">
+  <header class="mast">
+    <p class="ear"><b><span data-g="today"></span> stories today.</b><br><span data-g="rest"></span> more in the back pages.</p>
+    <div class="masthead bodoni">The Jobbird</div>
+    <p class="ear right">Sorted so far: <b><span data-g="done"></span> of <span data-g="today"></span></b><br>Apify <span data-g="spend"></span> this month</p>
+  </header>
+  <div class="date">
+    <span>Melbourne, Tuesday 3 November 2026</span>
+    <span>Morning edition, flown in at 7:00</span>
+    <span>Front page <i>· Applications, later · People, later</i></span>
+  </div>
+
+  <div class="letter" data-checkin-wrap>
+    <span><b>A question from the editor:</b> you've said no to 5 consulting firms. Stop printing them?</span>
+    <span class="acts">
+      <button class="mini" data-act="checkin">Yes</button>
+      <button class="mini" data-act="checkin">No</button>
+      <button class="mini alt" data-act="checkin">Ask me later</button>
+    </span>
+  </div>
+
+  <main class="front hide-empty">
+    <article class="lead" data-enter>
+      <div class="headline-row">
+        <div>
+          <span class="pen-wrap">
+            <h1 class="story bodoni" data-f="titleMain"></h1>
+            <svg class="pen" aria-hidden="true"></svg>
+          </span>
+        </div>
+        <div class="scorebox"><b class="bodoni" data-f="score"></b><span>match</span></div>
+      </div>
+      <p class="byline"><b data-f="company"></b>, <span data-f="city"></span>. <span class="soft only-sub" data-f="titleSub"></span><span class="soft"> <span data-f="facts"></span>.</span></p>
+      <p class="offbeat only-wild">Off the beat: outside what you usually pick. Your answer tells jobbird whether to widen.</p>
+      <p class="standfirst" data-f="reason"></p>
+      <div class="body-copy" data-desc></div>
+      <button class="more" data-act="more"><span class="m">Continue reading</span><span class="l">Show less</span></button>
+    </article>
+    <aside class="rail">
+      <figure class="cut">
+        <img src="illustrations/web/woodcut-delivery.webp" alt="Woodcut of a magpie carrying a rolled newspaper over Flinders Street Station at dawn.">
+        <figcaption>Our correspondent on the 7:00 run, over Flinders Street.</figcaption>
+      </figure>
+      <h2 class="bodoni">Also in this edition</h2>
+      <ol class="also" data-list="queue" data-ahead></ol>
+    </aside>
+  </main>
+
+  <section class="final only-empty">
+    <div>
+      <h1 class="bodoni">That's today's paper.</h1>
+      <p>You circled <span data-g="yesToday"></span> and crossed out <span data-g="noToday"></span>. The next edition lands at 7:00.</p>
+      <p class="task only-task"><span data-g="task"></span></p>
+      <button class="btn no only-skipped" data-act="again">Go through the <span data-g="skippedN"></span> you skipped</button>
+    </div>
+    <img src="illustrations/web/woodcut-night.webp" alt="Woodcut of a magpie asleep on a stack of newspapers under a street lamp.">
+  </section>
+
+  <section class="fold">
+    <div>
+      <h2 class="bodoni">Filed: your yeses</h2>
+      <ul class="filed" data-list="nest"></ul>
+    </div>
+    <div>
+      <h2 class="bodoni">What the editor has noticed</h2>
+      <ul class="learned" data-list="learned"></ul>
+    </div>
+    <div class="colophon">
+      <p>Every tailored CV only reorders, trims and rewords your own CV and facts. Read every line before you send it.</p>
+      <p style="margin-top:12px"><a href="index.html">All directions</a> · <button class="hide-empty" data-act="finish">See the end of the queue</button><button class="only-empty" data-act="restart">Back to the start</button></p>
+    </div>
+  </section>
+</div>
+
+<div class="tray">
+  <div class="tray-in">
+    <div class="row only-card hide-empty">
+      <button class="btn yes" data-act="yes">Yes, circle it <kbd>y</kbd></button>
+      <button class="btn no" data-act="no">No, cross it out <kbd>n</kbd></button>
+      <button class="btn quiet" data-act="skip">Skip <kbd>s</kbd></button>
+      <span class="saved" data-saved-wrap hidden>Saved. <span data-g="saved"></span> <button data-act="undo">Undo <kbd>u</kbd></button></span>
+      <a class="openlink spacer" data-link target="_blank" rel="noreferrer">Open on LinkedIn <kbd>o</kbd></a>
+    </div>
+    <div class="only-answer">
+      <div class="chips only-no" data-list="reasons"></div>
+      <div class="row">
+        <label class="note-field">
+          <span class="only-yes">In the margin: what's good about it?</span>
+          <span class="only-no">In the margin: anything else?</span>
+          <input data-note maxlength="1500" aria-label="Optional note">
+        </label>
+        <button class="btn yes" data-act="save"><span class="only-yes">Save yes</span><span class="only-no">Save no</span> <kbd>Enter</kbd></button>
+        <button class="btn quiet" data-act="cancel">Cancel <kbd>Esc</kbd></button>
+      </div>
+    </div>
+    <div class="row only-empty">
+      <span class="saved" data-saved-wrap hidden>Saved. <span data-g="saved"></span> <button data-act="undo">Undo <kbd>u</kbd></button></span>
+      <span class="spacer saved">Nothing left to sort.</span>
+    </div>
+  </div>
+</div>
+
+<template data-tpl="queue"><li><span class="n bodoni" data-q="scoreN"></span><span class="t"><span data-q="titleMain"></span><span class="c"><span data-q="company"></span>, <span data-q="city"></span></span></span></li></template>
+<template data-tpl="nest"><li><span><b data-n="title"></b> <span class="co">at <span data-n="company"></span></span></span><span class="cv" data-cvslot></span></li></template>
+<script>
+// The pen draws in real pixels, so its line stays even and its length is known for the drawing animation.
+(() => {
+  const ELLIPSE = [[3, 52], [0, 16, 9, 2, 40, 3], [68, 3, 94, -1, 98, 16], [101, 34, 102, 78, 98, 90], [95, 102, 62, 100, 40, 99], [17, 99, 2, 97, 1, 64], [0, 54, 0, 42, 1, 28]];
+  let drawnFor = "";
+
+  function lines(h1, origin) {
+    const range = document.createRange();
+    range.selectNodeContents(h1);
+    const out = [];
+    [...range.getClientRects()].forEach((c) => {
+      const line = out.find((l) => Math.abs(l.top - (c.top - origin.top)) < 10);
+      const box = { left: c.left - origin.left, right: c.right - origin.left, top: c.top - origin.top, bottom: c.bottom - origin.top };
+      if (line) {
+        line.left = Math.min(line.left, box.left);
+        line.right = Math.max(line.right, box.right);
+        line.bottom = Math.max(line.bottom, box.bottom);
+      } else {
+        out.push(box);
+      }
+    });
+    return out;
+  }
+
+  function draw() {
+    const svg = document.querySelector(".pen");
+    const h1 = document.querySelector("h1.story");
+    if (!h1.textContent) {
+      return;
+    }
+    const ls = lines(h1, svg.parentElement.getBoundingClientRect());
+    const wrap = svg.parentElement.getBoundingClientRect();
+    const box = h1.getBoundingClientRect();
+    const x0 = Math.min(...ls.map((l) => l.left)) - 18;
+    const x1 = Math.max(...ls.map((l) => l.right)) + 26;
+    const y0 = box.top - wrap.top - 10;
+    const y1 = box.bottom - wrap.top + 8;
+    const at = (u, v) => `${(x0 + (u / 100) * (x1 - x0)).toFixed(1)},${(y0 + (v / 100) * (y1 - y0)).toFixed(1)}`;
+    const circle = ELLIPSE.map((seg, i) => {
+      const pts = [];
+      for (let k = 0; k < seg.length; k += 2) {
+        pts.push(at(seg[k], seg[k + 1]));
+      }
+      return (i === 0 ? "M" : "C") + pts.join(" ");
+    }).join(" ");
+    const strikes = ls.map((l) => {
+      const y = l.top + (l.bottom - l.top) * 0.56;
+      const w = l.right - l.left + 20;
+      return `M${l.left - 10},${y + 3} C${l.left + w * 0.3},${y - 5} ${l.left + w * 0.62},${y + 6} ${l.right + 10},${y - 3}`;
+    });
+    svg.classList.add("still");
+    svg.innerHTML = `<path class="circle" d="${circle}"/>` + strikes.map((d) => `<path class="strike" d="${d}"/>`).join("");
+    svg.querySelectorAll("path").forEach((p) => {
+      p.style.setProperty("--len", Math.ceil(p.getTotalLength()) + 2);
+    });
+    svg.getBoundingClientRect();
+    svg.classList.remove("still");
+  }
+
+  document.addEventListener("jb:render", (e) => {
+    const key = e.detail.job ? e.detail.job.id + innerWidth : "";
+    if (key && key !== drawnFor) {
+      drawnFor = key;
+      draw();
+    }
+  });
+  addEventListener("resize", () => {
+    drawnFor = "";
+    JB.render();
+  });
+  document.fonts.ready.then(() => {
+    drawnFor = "";
+    JB.render();
+  });
+})();
+</script>
+<!--ENGINE--><script>
+// Mock of the real page's behaviour (web/src/App.tsx): y, n, s, u, o, Esc, Enter, reason keys. Nothing here talks to a server.
+(() => {
+  const D = {"jobs": [{"id": "4437972851", "title": "Site Reliability Engineer Intern (Technical Infrastructure) - 2027 Start (BS/MS)", "company": "TikTok", "location": "Sydney, New South Wales, Australia", "posted": "2026-10-21", "applicants": 162, "easy": false, "workplace": "", "employment": "internship", "salary": "", "score": 85, "reason": "You'd get a 2027 TikTok SRE internship in Sydney, which fits your window and your lean toward infrastructure and platform work at a large tech company.", "desc": "Responsibilities\n\nAbout the Team\n\nWe manage critical infrastructure systems across storage, computing, and databases. As a leading SRE team at TikTok's Technical Infrastructure, we solve complex scalability challenges through expert system design and automation. You'll work independently on diverse projects while receiving strong mentorship, applying your skills in coding, algorithms, and systems architecture to maintain reliable infrastructure at scale.\n\nOur team combines technical excellence with a collaborative culture that values intellectual curiosity and diverse perspectives. We provide an environment where engineers can take ownership of projects while growing their expertise in large-scale system design and operations.\n\nResponsibilities\n\n Reliability Oversight: Ensure the unwavering performance and efficiency of our core infrastructure, establishing reliability standards and recovery SOPs. Technical Troubleshooting: Investigate and resolve technical issues, conduct bottleneck analyses, and orchestrate enhancements to our system's high availability architecture. Efficiency Mastery: Develop automated operation solutions for large-scale systems, collaborating closely with system development teams to facilitate seamless iteration. Cost Optimization: Manage the intricacies of millions of CPUs by implementing delivery standards, monitoring systems, and strategizing budgets for the optimization of company costs.", "url": "https://www.linkedin.com/jobs/view/4437972851/"}, {"id": "4479471003", "title": "Graduate Engineer", "company": "Mable", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-22", "applicants": 160, "easy": false, "workplace": "hybrid", "employment": "full_time", "salary": "", "score": 78, "reason": "You fit this Melbourne graduate engineer role at a healthtech platform, a real product team in a non-tech sector that your Learned preferences favour, with no clearance or citizenship barrier in the posting.", "desc": "HomeMade, Mable, Leap In! And Mable Direct Are Entities Under The Attain Healthtech Group Of Companies. While Our Companies Are Diverse, Three Similarities Bind Us\n\n We exist to create lasting, positive change across the entire care and support sector - impacting more lives, elevating standards and shaping the future of care We believe in technology as an enabler We’re driven by helping customers attain better outcomes\n\nThis position is part of the Mable team.\n\nAbout Mable\n\nMable is one of Australia's leading and fastest-growing healthtech platforms. As a purpose-driven company, we are where thousands of people with disability and older Australians have connected with independent support workers of their choosing and on terms that suit them.\n\nWith more than 25 million hours of support facilitated since 2014, it's no wonder we have been recognised on the AFR's Top 100, Deloitte Tech Fast 50, were previously awarded Australian Growth & Technology Growth Company of the Year.\n\nBy working at Mable, you will join a high productivity and dynamic team environment, leading to meaningful change in Australia's care and support sectors.\n\nTo find out more, visit https://mable.com.au/\n\nAbout The Role\n\nReady to break into tech and build a career as a great engineer? At Attain, we’re looking for curious, driven people with a hunger to learn and the ambition to keep getting better.\n\nYou’ll join a technology focused organisation where learning is part of the journey.", "url": "https://www.linkedin.com/jobs/view/4479471003/"}, {"id": "4472104754", "title": "EOI - Evoenergy Engineering Summer Vacation Program", "company": "Evoenergy ACT", "location": "Canberra, Australian Capital Territory, Australia", "posted": "2026-10-21", "applicants": 102, "easy": false, "workplace": "", "employment": "contract", "salary": "", "score": 40, "reason": "You're eligible as a penultimate-year student with working rights, and any internship is fair game, but this is electrical network engineering rather than software and sits in Canberra, not Melbourne or Sydney.", "desc": "About The Program\n\nExpress your interest in joining us for the student vacation period over summer. We will provide you with on the job coaching while you build your technical skills and get the opportunity to work on impactful projects.\n\nThe program will provide invaluable practical experience to conceptualise your studies. We want you to be determined to provide solutions, open to learning new things, passionate about energy and open to thrive in a team environment.\n\nAbout Evoenergy\n\nEvoenergy owns, maintains and operates the electricity distribution network in the ACT and the gas network in the ACT and parts of NSW. We supply safe, reliable and cost-effective electricity to over 200,000 residential and business electricity customers, and over 140,000 gas customers.\n\nAt Evoenergy, we’re focused on safety, reliability, innovation and sustainability. We boast a positive safety culture that encourages and inspires, because the work we do matters to thousands of Canberrans.\n\nWhat will you get to do?\n\nThis role will provide a great opportunity to learn about the breadth of engineering tasks involved in constructing, designing and maintaining an electricity distribution network. From supporting customer-led projects to gaining firsthand experience in commissioning network upgrades, you will be exposed to the full breadth of work undertaken by a Distribution Network Service Provider (DNSP).", "url": "https://www.linkedin.com/jobs/view/4472104754/"}, {"id": "4484416117", "title": "Software Developer Internship", "company": "Ace Talent Recruitment", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-28", "applicants": 32, "easy": true, "workplace": "on_site", "employment": "internship", "salary": "", "score": 78, "reason": "This paid Melbourne on-site internship matches your JavaScript, TypeScript, React, Node, Express and Git skills, and its stated pathway to full-time work fits your plan to build your resume.", "desc": "About The Opportunity\n\nA dynamic talent solutions provider operating at the intersection of tech recruitment and software innovation, we partner with high-growth Australian tech firms to build scalable, modern applications. Our internships offer real-world exposure to Agile development, cloud-native tooling, and end-to-end feature delivery—helping emerging developers launch impactful careers in Australia’s thriving tech ecosystem.\n\nRole & Responsibilities\n\nContribute to front-end and back-end development of enterprise SaaS applications using modern JavaScript/TypeScript frameworks.Collaborate with senior engineers to write, test, and deploy clean, maintainable code within CI/CD pipelines.Participate in Agile ceremonies including sprint planning, daily stand-ups, and retrospectives.Debug, refactor, and document existing codebases to improve performance and readability.Assist in integrating third-party APIs and configuring cloud infrastructure (AWS or Azure).Present sprint deliverables and receive feedback to continuously improve engineering practices.\n\nSkills & Qualifications\n\nMust-HaveJavaScriptTypeScriptReactNode.jsGitRESTful APIsExpress.jsAWSPreferredDockerGraphQLCI/CD pipelines\n\nBenefits & Culture Highlights\n\nOn-site immersive experience in a collaborative, mentor-driven engineering team.Access to real client projects with measurable business impact.Potential pathway to full-time employment based on performance.\n\nNote: This is a paid internship.", "url": "https://www.linkedin.com/jobs/view/4484416117/"}, {"id": "4483518460", "title": "Junior Full Stack Engineer - Hybrid", "company": "Sitemate", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-26", "applicants": 200, "easy": false, "workplace": "hybrid", "employment": "full_time", "salary": "85,000 - 115,000 AUD", "score": 74, "reason": "This Melbourne junior full-stack role at a product company building AI tools for construction fits your goals of shipping real products end to end, with hybrid work and an ownership model.", "desc": "👋 Thanks for stopping by and learning more about this role at Sitemate! ✨🏗️\n\nWe'd love to hear from you 😊 👩‍💻👩🏽‍💻🧑🏿‍💻👨🏻‍💻\n\n📝 Overview\n\nBuild What Matters\n\nThe Full Stack Engineer is an ownership role responsible for product outcomes end-to-end: from shaping technical approaches and building features through to release, reliability, and production performance.\n\nAt Sitemate, engineers combine strong technical craft with product thinking and delivery ownership. You'll work in small, high-trust teams alongside Product Design Managers to define problems, shape solutions, implement clean and scalable systems, and take responsibility for what ships — including how it behaves once live.\n\nEngineering, product, and delivery are not separate handoffs here; they operate as one integrated team. We believe the future of product development in an AI-accelerated world belongs to engineers who can think beyond tickets - they own outcomes and deliver at speed with AI.\n\nEmployment\n\nFull-timeBased: Sydney, Australia or Melbourne, AustraliaRemuneration (Including Super): AUD $85,000 - $115,000 pending your experience\n\nAbout Sitemate\n\nSitemate builds best-in-class software and AI agents for the built world, helping construction, infrastructure and industrial companies work smarter and faster. Our mission is to multiply the engineering power of the built world.", "url": "https://www.linkedin.com/jobs/view/4483518460/"}, {"id": "4482675649", "title": "Forward Deployed Engineer", "company": "Harp Technology", "location": "Melbourne, Victoria, Australia", "posted": "2026-10-25", "applicants": 43, "easy": true, "workplace": "hybrid", "employment": "", "salary": "", "score": 68, "reason": "You fit this hybrid Melbourne forward deployed role well: your client-facing integrations, workflow automation and AI agent work match what it asks for, and the description shows no citizenship or clearance rule, though the posting is cut off before its qualifications.", "desc": "Company Description Harp Technology provides fully managed AI agents that operate in isolated, sandboxed environments to perform real work using dedicated software stacks. These agents can leverage open source tools, databases, and custom-built components, giving clients flexible and secure automation options. The platform offers full audit trails, enabling organizations to maintain transparency and compliance across their AI-driven workflows. All services are hosted on Australian infrastructure, allowing businesses to run critical operations with confidence in data residency and security.\nRole Description The Forward Deployed Engineer is an Australian based role, focused on implementing and customizing Harp’s automation solutions for clients. In this role, the engineer collaborates closely with customers to understand business requirements, designs technical solutions, and integrates AI agents with existing systems and data sources using Harp's platform. Day-to-day responsibilities include developing and maintaining workflows, writing and maintaining client business process documentation, troubleshooting issues and ensuring reliable operations for clients, and working with clients to optimize and expand business process automation goals. The engineer also contributes to the product roadmap, participates in platform reviews, and works with cross-functional teams to optimize performance, security, and observability of deployed workflows.", "url": "https://www.linkedin.com/jobs/view/4482675649/"}], "scores": [85, 80, 80, 78, 78, 78, 74, 74, 72, 72, 72, 68, 68, 68, 66, 66, 62, 62, 62, 62, 62, 62, 62, 62, 60, 60, 60, 60, 60, 58, 58, 56, 55, 55, 55, 55, 55, 55, 50, 50, 50, 50, 50, 50, 50, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 45, 42, 40, 40, 40, 40, 40, 40, 40, 40, 40, 38, 38, 38, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 33, 33, 33, 33, 32, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 28, 28, 28, 28, 28, 28, 28, 26, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 22, 22, 22, 22, 22, 22, 22, 22, 22, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 18, 18, 18, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 14, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 2]};
+  const REASONS = { 1: "not my field", 2: "too senior", 3: "location", 4: "company", 5: "visa or eligibility", 6: "pay", 7: "other" };
+  const LEARNED = [
+    "leans toward backend, platform and infrastructure roles",
+    "leans toward internships and graduate roles at large tech companies",
+    "leans toward Sydney and Melbourne roles",
+  ];
+  const SPEND = { month: 3.45, cap: 5 };
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const words = (v) => (v ? v.replace(/_/g, " ") : "");
+  const cap = (v) => (v ? v[0].toUpperCase() + v.slice(1) : "");
+  const day = (iso) => {
+    const [, m, d] = (iso || "").split("-");
+    return m ? `${+d} ${MONTHS[+m - 1]}` : "Not stated";
+  };
+
+  function splitTitle(title) {
+    const m = title.match(/^(.{12,}?)(?:\s+[(\[]|\s+[-–]\s+)(.*)$/);
+    if (!m) {
+      return [title, ""];
+    }
+    const sub = m[2].replace(/\s*[-–]\s*/g, ", ").replace(/\s*\(/g, ", ").replace(/[)\]]/g, "").replace(/^,\s*/, "");
+    return [m[1], sub];
+  }
+
+  const jobs = D.jobs.map((j, n) => {
+    const [main, sub] = splitTitle(j.title);
+    const wild = j.company.startsWith("Evoenergy");
+    const intern = j.employment === "internship" || /intern/i.test(j.title);
+    return {
+      ...j,
+      n,
+      main,
+      sub,
+      wild,
+      kind: wild ? "wild" : intern ? "intern" : "grad",
+      city: (j.location || "Location not stated").split(",")[0],
+      band: j.score >= 70 ? "high" : j.score >= 40 ? "mid" : "low",
+    };
+  });
+
+  const S = {
+    queue: jobs.map((j) => j.n),
+    mode: "card",
+    tags: [],
+    answers: [],
+    skipped: [],
+    checkin: true,
+    saved: "",
+    task: "",
+    leaving: false,
+    nest: [
+      { id: "s1", title: "Internship Program, Jan to Feb 2027", company: "Affinda", cv: "done" },
+      { id: "s2", title: "Software Engineer", company: "Maincode", cv: "none" },
+      { id: "s3", title: "Automation and Integration Engineer", company: "Worldline", cv: "failed" },
+    ],
+  };
+
+  function fields(j) {
+    const habitat = [cap(words(j.employment)), words(j.workplace)].filter(Boolean).join(", ") || "Not stated";
+    return {
+      title: j.title,
+      titleMain: j.main,
+      titleSub: j.sub,
+      company: j.company,
+      city: j.city,
+      location: j.location || "Location not stated",
+      score: j.score,
+      reason: j.reason,
+      posted: day(j.posted),
+      applicants: j.applicants === null ? "Not stated" : `${j.applicants} applicants`,
+      applicantsN: j.applicants === null ? "–" : j.applicants,
+      employment: cap(words(j.employment)) || "Not stated",
+      workplace: cap(words(j.workplace)) || "Not stated",
+      habitat,
+      salary: j.salary || "Not stated",
+      pay: j.salary || "Pay not stated",
+      how: j.easy ? "Easy Apply" : "On their own site",
+      facts: [`Posted ${day(j.posted)}`, j.applicants === null ? "" : `${j.applicants} applicants`, j.easy ? "Easy Apply" : "", words(j.workplace), words(j.employment), j.salary].filter(Boolean).join(" · "),
+    };
+  }
+
+  function cvMarkup(row) {
+    if (row.cv === "making") {
+      return `<span class="cv-busy">Making the CV, about a minute</span>`;
+    }
+    if (row.cv === "failed") {
+      return `<span class="cv-err">The truth check stopped this one.</span> <button class="cv-btn" data-cv="${row.id}">Try again</button>`;
+    }
+    if (row.cv === "done") {
+      return `<a class="cv-link" href="#">CV (PDF)</a> <a class="cv-link" href="#">What changed</a>`;
+    }
+    return `<button class="cv-btn" data-cv="${row.id}">Make tailored CV</button>`;
+  }
+
+  function fill(root, attr, values) {
+    $$(`[${attr}]`, root).forEach((el) => {
+      const v = values[el.getAttribute(attr)];
+      el.textContent = v === undefined || v === null ? "" : v;
+    });
+  }
+
+  function render() {
+    const job = S.queue.length ? jobs[S.queue[0]] : null;
+    const b = document.body;
+    const done = S.answers.length;
+    const today = jobs.length;
+    b.dataset.mode = job ? S.mode : "card";
+    b.dataset.empty = job ? "0" : "1";
+    b.dataset.kind = job ? job.kind : "";
+    b.dataset.wild = job && job.wild ? "1" : "0";
+    b.dataset.band = job ? job.band : "";
+    b.dataset.len = job && job.main.length > 34 ? "long" : "short";
+    b.dataset.hasSub = job && job.sub ? "1" : "0";
+    b.dataset.checkin = S.checkin ? "1" : "0";
+    b.dataset.leaving = S.leaving ? "1" : "0";
+    b.dataset.skipped = S.skipped.length ? "1" : "0";
+    b.dataset.task = S.task ? "1" : "0";
+
+    fill(document, "data-g", {
+      today,
+      done,
+      left: S.queue.length,
+      position: Math.min(done + S.skipped.length + 1, today),
+      waiting: D.scores.length,
+      rest: D.scores.length - today,
+      over60: D.scores.filter((s) => s >= 60).length,
+      spend: `$${SPEND.month.toFixed(2)} of $${SPEND.cap}`,
+      saved: S.saved,
+      task: S.task,
+      skippedN: S.skipped.length,
+      yesToday: S.answers.filter((a) => a.verdict === "yes").length,
+      noToday: S.answers.filter((a) => a.verdict === "no").length,
+    });
+    $$("[data-saved-wrap]").forEach((el) => {
+      el.hidden = !S.saved;
+    });
+    $$("[data-checkin-wrap]").forEach((el) => {
+      el.hidden = !S.checkin;
+    });
+
+    if (job) {
+      fill(document, "data-f", fields(job));
+      $$("[data-link]").forEach((el) => {
+        el.href = job.url;
+      });
+      $$("[data-desc]").forEach((el) => {
+        const isHead = (t) => t.length < 40 && !/[.:;,]$/.test(t);
+        const paras = job.desc.split(/\n{2,}/).map((t) => t.replace(/\n/g, " ").trim()).filter(Boolean);
+        el.replaceChildren(
+          ...paras
+            .filter((t, i) => !(isHead(t) && paras[i + 1] && isHead(paras[i + 1])))
+            .map((t) => {
+              const p = document.createElement("p");
+              p.textContent = t;
+              p.className = isHead(t) ? "h" : "";
+              return p;
+            }),
+        );
+        if (job.desc.length >= 1500 && el.lastChild) {
+          el.lastChild.textContent += "…";
+        }
+        el.scrollTop = 0;
+      });
+    }
+
+    $$("[data-list=reasons]").forEach((el) => {
+      el.replaceChildren(
+        ...Object.entries(REASONS).map(([k, v]) => {
+          const c = document.createElement("button");
+          c.type = "button";
+          c.className = "chip" + (S.tags.includes(k) ? " on" : "");
+          c.dataset.tag = k;
+          c.setAttribute("aria-pressed", S.tags.includes(k));
+          c.innerHTML = `<kbd>${k}</kbd> `;
+          c.append(v);
+          return c;
+        }),
+      );
+    });
+
+    $$("[data-list=learned]").forEach((el) => {
+      el.replaceChildren(
+        ...LEARNED.map((t) => {
+          const li = document.createElement("li");
+          li.textContent = t;
+          return li;
+        }),
+      );
+    });
+
+    const queueTpl = document.querySelector("template[data-tpl=queue]");
+    $$("[data-list=queue]").forEach((el) => {
+      const onlyAhead = el.hasAttribute("data-ahead");
+      const rows = jobs.filter((j) => !onlyAhead || !job || j.n !== job.n);
+      el.replaceChildren(
+        ...rows.map((j) => {
+          const li = queueTpl.content.firstElementChild.cloneNode(true);
+          fill(li, "data-q", { ...fields(j), scoreN: j.score });
+          const answer = S.answers.find((a) => a.job === j.n);
+          li.classList.toggle("is-current", !!job && j.n === job.n);
+          li.classList.toggle("is-yes", answer?.verdict === "yes");
+          li.classList.toggle("is-no", answer?.verdict === "no");
+          li.classList.toggle("is-skip", S.skipped.includes(j.n));
+          li.classList.toggle("is-wild", j.wild);
+          return li;
+        }),
+      );
+    });
+
+    $$("[data-list=dots]").forEach((el) => {
+      el.replaceChildren(
+        ...jobs.map((j) => {
+          const dot = document.createElement("li");
+          const answer = S.answers.find((a) => a.job === j.n);
+          dot.className = "dot" + (job && j.n === job.n ? " is-current" : "") + (answer ? ` is-${answer.verdict}` : "") + (S.skipped.includes(j.n) ? " is-skip" : "");
+          return dot;
+        }),
+      );
+    });
+
+    const nestTpl = document.querySelector("template[data-tpl=nest]");
+    $$("[data-list=nest]").forEach((el) => {
+      el.replaceChildren(
+        ...S.nest.map((row) => {
+          const li = nestTpl.content.firstElementChild.cloneNode(true);
+          fill(li, "data-n", row);
+          li.querySelector("[data-cvslot]").innerHTML = cvMarkup(row);
+          return li;
+        }),
+      );
+    });
+
+    document.dispatchEvent(new CustomEvent("jb:render", { detail: { job, S } }));
+  }
+
+  let lastShown = null;
+  function animateIfNew() {
+    const id = S.queue.length ? S.queue[0] : "none";
+    if (id !== lastShown) {
+      lastShown = id;
+      $$("[data-enter]").forEach((el) => {
+        el.classList.remove("enter");
+        void el.offsetWidth;
+        el.classList.add("enter");
+      });
+    }
+  }
+
+  function setMode(m) {
+    S.mode = m;
+    S.tags = [];
+    const note = document.querySelector("[data-note]");
+    if (note) {
+      note.value = "";
+    }
+    render();
+    if (m === "yes" && note) {
+      note.focus();
+    }
+    if (m === "card" && note) {
+      note.blur();
+    }
+  }
+
+  function advance() {
+    S.mode = "card";
+    S.tags = [];
+    const note = document.querySelector("[data-note]");
+    if (note) {
+      note.value = "";
+      note.blur();
+    }
+    if (!S.queue.length && S.answers.length) {
+      S.task = `Learning from your ${S.answers.length} answers, then re-ranking what's waiting`;
+      setTimeout(() => {
+        S.task = "";
+        render();
+      }, 3500);
+    }
+    render();
+    animateIfNew();
+  }
+
+  function save(verdict) {
+    if (!S.queue.length || S.leaving) {
+      return;
+    }
+    const n = S.queue[0];
+    const j = jobs[n];
+    const note = document.querySelector("[data-note]");
+    const reason = [...(verdict === "no" ? S.tags.map((k) => REASONS[k]) : []), note ? note.value.trim() : ""].filter(Boolean).join("; ");
+    const ms = +document.body.dataset.leaveMs || 0;
+    S.leaving = true;
+    render();
+    setTimeout(() => {
+      S.leaving = false;
+      S.queue.shift();
+      S.answers.push({ job: n, verdict, reason });
+      if (verdict === "yes") {
+        S.nest.unshift({ id: `j${n}`, job: n, title: j.main, company: j.company, cv: "none" });
+      }
+      S.saved = `${verdict === "yes" ? "Yes" : "No"}: ${j.main} at ${j.company}.`;
+      advance();
+    }, ms);
+  }
+
+  function skip() {
+    if (!S.queue.length) {
+      return;
+    }
+    S.skipped.push(S.queue.shift());
+    S.saved = "";
+    advance();
+  }
+
+  function undo() {
+    const last = S.answers.pop();
+    if (!last) {
+      return;
+    }
+    S.queue.unshift(last.job);
+    if (last.verdict === "yes") {
+      S.nest = S.nest.filter((r) => r.job !== last.job);
+    }
+    S.saved = "";
+    advance();
+  }
+
+  function again() {
+    S.queue = [...S.skipped];
+    S.skipped = [];
+    advance();
+  }
+
+  function finish() {
+    while (S.queue.length) {
+      const n = S.queue.shift();
+      const verdict = jobs[n].score >= 74 ? "yes" : "no";
+      S.answers.push({ job: n, verdict, reason: "" });
+      if (verdict === "yes") {
+        S.nest.unshift({ id: `j${n}`, job: n, title: jobs[n].main, company: jobs[n].company, cv: "none" });
+      }
+    }
+    S.saved = "";
+    S.task = "";
+    advance();
+  }
+
+  function restart() {
+    S.queue = jobs.map((j) => j.n);
+    S.answers = [];
+    S.skipped = [];
+    S.saved = "";
+    S.task = "";
+    S.nest = S.nest.filter((r) => !r.job && r.job !== 0);
+    advance();
+  }
+
+  function openJob() {
+    if (S.queue.length) {
+      window.open(jobs[S.queue[0]].url, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function makeCv(id) {
+    const row = S.nest.find((r) => r.id === id);
+    if (row) {
+      row.cv = "making";
+      render();
+      setTimeout(() => {
+        row.cv = "done";
+        render();
+      }, 2600);
+    }
+  }
+
+  const ACTIONS = {
+    yes: () => setMode("yes"),
+    no: () => setMode("no"),
+    skip,
+    undo,
+    open: openJob,
+    cancel: () => setMode("card"),
+    save: () => save(S.mode),
+    again,
+    finish,
+    restart,
+    more: () => {
+      document.body.dataset.full = document.body.dataset.full === "1" ? "0" : "1";
+    },
+    checkin: () => {
+      S.checkin = false;
+      render();
+    },
+  };
+
+  document.addEventListener("click", (e) => {
+    if (S.leaving) {
+      return;
+    }
+    const cv = e.target.closest("[data-cv]");
+    if (cv) {
+      makeCv(cv.dataset.cv);
+      return;
+    }
+    const tag = e.target.closest("[data-tag]");
+    if (tag) {
+      toggle(tag.dataset.tag);
+      return;
+    }
+    const act = e.target.closest("[data-act]");
+    if (act && ACTIONS[act.dataset.act]) {
+      ACTIONS[act.dataset.act]();
+    }
+    if (e.target.closest("a.cv-link")) {
+      e.preventDefault();
+    }
+  });
+
+  function toggle(k) {
+    S.tags = S.tags.includes(k) ? S.tags.filter((t) => t !== k) : [...S.tags, k];
+    render();
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || S.leaving) {
+      return;
+    }
+    const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
+    if (e.key === "Escape") {
+      setMode("card");
+      return;
+    }
+    if (e.key === "Enter" && S.mode !== "card" && (typing || !e.target.closest("button, a"))) {
+      e.preventDefault();
+      save(S.mode);
+      return;
+    }
+    if (e.key === "u" && !typing && S.mode === "card") {
+      undo();
+      return;
+    }
+    if (typing || !S.queue.length) {
+      return;
+    }
+    if (S.mode === "card") {
+      if (e.key === "y" || e.key === "n") {
+        e.preventDefault();
+        setMode(e.key === "y" ? "yes" : "no");
+      } else if (e.key === "s") {
+        skip();
+      } else if (e.key === "o") {
+        openJob();
+      }
+    } else if (S.mode === "no" && REASONS[e.key]) {
+      toggle(e.key);
+    }
+  });
+
+  window.JB = { jobs, S, scores: D.scores, render };
+
+  // Preview links: page.html#i=2, #mode=no, #empty
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.has("i")) {
+    S.queue = [...S.queue.slice(+hash.get("i")), ...S.queue.slice(0, +hash.get("i"))];
+  }
+  if (hash.has("mode")) {
+    S.mode = hash.get("mode");
+  }
+  if (hash.has("empty")) {
+    finish();
+    S.task = "";
+  }
+  render();
+  animateIfNew();
+})();
+</script><!--/ENGINE-->
+</body>
+</html>
