@@ -505,9 +505,20 @@ def tailor(job: Mapping, master_text: str, facts: str, ask: Callable[[str, str],
 # Writing it out -----------------------------------------------------------
 
 
+def short_label(label: str, url: str) -> str:
+    """A link's words on the page: a label that is a long address becomes a word. The href stays whole."""
+    if " " in label or "/" not in label:
+        return label
+    for part, word in (("linkedin.com", "LinkedIn"), ("github.com", "GitHub"), ("/projects/", "Case study"),
+                       ("/writing/", "Paper")):
+        if part in url:
+            return word
+    return label
+
+
 def inline(md: str) -> str:
     s = html.escape(md)
-    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
+    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", lambda h: f'<a href="{h[2]}">{short_label(h[1], h[2])}</a>', s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(ITALIC, r"<em>\1</em>", s)
     return re.sub(r"`(.+?)`", r"<code>\1</code>", s)
@@ -548,8 +559,8 @@ body { font-family: "Helvetica Neue", Arial, sans-serif; font-size: FONTpt; line
 h1 { font-size: 19pt; margin: 0 0 2px; letter-spacing: .3px; }
 .contact { color: #333; margin-bottom: 7px; }
 .summary { margin: 0 0 6px; }
-h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: .8px; border-bottom: 1px solid #999;
-     margin: 9px 0 4px; padding-bottom: 1px; }
+h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: .8px;
+     margin: 10px 0 3px; }
 .item { margin: 0 0 5px; break-inside: avoid; }
 .head { display: flex; justify-content: space-between; gap: 12px; }
 .head .title { font-weight: 600; }
@@ -558,14 +569,23 @@ h2 { font-size: 10pt; text-transform: uppercase; letter-spacing: .8px; border-bo
 ul { margin: 1px 0 0 15px; padding: 0; }
 li { margin: 0 0 1px; }
 .skills p { margin: 0 0 1px; }
-a { color: #111; text-decoration: none; }
+a { color: #0b57d0; text-decoration: none; }
+.title a, .side a { font-weight: 400; }
 code { font-family: inherit; }
 """
 
 
+def contact_html(contact: str) -> str:
+    """The contact line, with a plain email address made a link too. Existing links are left alone."""
+    parts = re.split(r"(\[[^\]]+\]\([^)\s]+\))", contact)  # odd positions are links
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", r"[\g<0>](mailto:\g<0>)", parts[i])
+    return inline("".join(parts))
+
+
 def to_html(draft: Draft, font: float = FONT_SIZES[0]) -> str:
     m = draft.master
-    body = [f"<h1>{inline(m.name)}</h1>", f'<div class="contact">{inline(m.contact)}</div>',
+    body = [f"<h1>{inline(m.name)}</h1>", f'<div class="contact">{contact_html(m.contact)}</div>',
             f'<p class="summary">{inline(draft.summary)}</p>']
     for title, entries in _blocks(draft):
         body.append(f"<h2>{title}</h2>")

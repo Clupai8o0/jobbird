@@ -351,3 +351,19 @@ def test_trimming_cuts_only_that_line_and_drops_an_old_pdf(tmp_path, monkeypatch
     (tmp_path / "old.pdf").write_text("stale")
     monkeypatch.setattr(tailor, "to_pdf", lambda html_path, pdf: False)
     assert "pdf" not in tailor.save(draft, JOB, tmp_path, "m", stem="old") and not (tmp_path / "old.pdf").exists()
+
+
+def test_page_links_are_blue_with_short_labels():
+    assert tailor.short_label("sam.dev", "https://sam.dev") == "sam.dev"
+    page = tailor.inline("[sam.dev/projects/a](https://sam.dev/projects/a) · [sam.dev/writing/b](https://sam.dev/writing/b)"
+                         " · [github.com/sam](https://github.com/sam) · [linkedin.com/in/sam](https://linkedin.com/in/sam)")
+    assert '<a href="https://sam.dev/projects/a">Case study</a>' in page
+    assert '<a href="https://sam.dev/writing/b">Paper</a>' in page
+    assert '<a href="https://github.com/sam">GitHub</a>' in page and '<a href="https://linkedin.com/in/sam">LinkedIn</a>' in page
+    contact = tailor.contact_html("Melbourne · sam@x.dev · [Mail](mailto:b@x.dev)")
+    assert '<a href="mailto:sam@x.dev">sam@x.dev</a>' in contact and '<a href="mailto:b@x.dev">Mail</a>' in contact
+    assert contact.count("mailto:") == 2
+    for link in ("[sam@x.dev](mailto:sam@x.dev)", "[Contact](https://x.dev/?email=sam@x.dev)"):
+        assert tailor.contact_html(link) == tailor.inline(link)
+    draft = tailor.tailor(JOB, MASTER, FACTS, lambda s, p: reply())
+    assert "a { color: #0b57d0;" in tailor.to_html(draft)

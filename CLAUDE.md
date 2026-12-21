@@ -89,6 +89,7 @@ Build plan: `docs/plan.md`. Decisions behind it: `.claude/handoff.md`.
 - Deakin's Statement of Results PDF (`webconnect.pdf`) is RC4-encrypted (edit-locked). GradConnection's upload rejects it
   with "Error - please try again"; an unencrypted copy (pypdf `decrypt('')` then rewrite, same content) uploads fine.
   T2 2026 results weren't out yet on 25 Oct 2026.
+- CV PDFs show links in blue with short labels (Case study, Paper, GitHub, LinkedIn); the href stays whole and the .md keeps the source's words (owner, 3 Nov 2026).
 - CV heading links point to the case study on samridhlimbu.com/projects/<slug> (owner, 27 Oct 2026), not the live site
   or GitHub: the case study links both. Items without a case study (MyMor, contract) keep their own link or none.
 
