@@ -416,11 +416,38 @@ def cmd_serve(cfg: config.Config, store: Store, args: argparse.Namespace) -> int
     store.close()  # each request opens its own: SQLite connections can't be shared across threads
     if not server.WEB_DIST.is_dir():
         console.print("[yellow]The page isn't built yet: cd web && npm install && npm run build[/]")
-    url = f"http://127.0.0.1:{args.port}/"
+    public_url = os.environ.get("JOBBIRD_PUBLIC_URL", "")
+    token = os.environ.get("JOBBIRD_ACCESS_TOKEN", "")
+    if args.host not in {"127.0.0.1", "localhost", "::1"} and not public_url:
+        raise ValueError("A public listener requires JOBBIRD_PUBLIC_URL and JOBBIRD_ACCESS_TOKEN.")
+    app = server.create_app(cfg, args.port, dev=args.dev, public_url=public_url, access_token=token)
+    url = public_url or f"http://127.0.0.1:{args.port}/"
     console.print(f"jobbird is at {url}  (Ctrl-C stops it)", markup=False)
     if args.open:
         threading.Timer(1.0, webbrowser.open, [url]).start()
-    uvicorn.run(server.create_app(cfg, args.port, dev=args.dev), host="127.0.0.1", port=args.port, log_level="warning")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
+    return 0
+
+
+def cmd_application_worker(cfg, store, args):
+    import threading
+    from jobbird.application_worker import tick, work
+    store.close()
+    if args.once:
+        tick(cfg)
+    else:
+        try:
+            work(cfg, threading.Event())
+        except KeyboardInterrupt:
+            pass
+    return 0
+
+
+def cmd_import_applications(cfg, store, args):
+    from jobbird.application_history import import_notes
+    store.close()
+    result = import_notes(cfg.db_path, args.directory)
+    console.print(f"Imported {result['imported']} new notes from {result['scanned']} files.")
     return 0
 
 
@@ -521,9 +548,18 @@ def main(argv: list[str] | None = None) -> int:
 
     p = sub.add_parser("serve", help="open the yes/no page in your browser (this Mac only)")
     p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--host", default="127.0.0.1", help="cloud bind requires authenticated HTTPS public origin")
     p.add_argument("--open", action="store_true", help="open it in the browser")
     p.add_argument("--dev", action="store_true", help="also accept the Vite dev page (npm run dev in web/)")
     p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser("application-worker", help="resume durable application preparation (serve also runs this)")
+    p.add_argument("--once", action="store_true", help="process at most one queued turn")
+    p.set_defaults(fn=cmd_application_worker)
+
+    p = sub.add_parser("import-applications", help="import application Markdown notes with source attribution")
+    p.add_argument("directory", type=Path)
+    p.set_defaults(fn=cmd_import_applications)
 
     p = sub.add_parser("install-daily", help="run `jobbird daily` every day at 7am (launchd)")
     p.set_defaults(fn=cmd_install_daily)

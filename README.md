@@ -8,10 +8,14 @@ The old dashboard app (multi-source scrapers, Next.js UI, tracker) is archived o
 
 Full plan: `docs/plan.md`.
 
+Application backend: [agent flow](docs/agentic-applications.md), [API contract](docs/application-api.md),
+and [cloud options](docs/cloud.md). Conversations, preparation runs, reviewed remote field filling and
+owner-reported submissions are durable; the existing page still needs chat/review controls.
+
 | Stage | What | State |
 | --- | --- | --- |
 | 1. Find | Search LinkedIn jobs daily, rank them against your CV and what you want, sort them yes/no so jobbird learns | working (CLI and the local page) |
-| 2. Apply | Tailored CV per job (true facts only), then fill applications for you to review; you press Submit | CV done |
+| 2. Apply | Tailored CV per job, conversations, reviewed form filling, submission records; you press Submit | backend built; chat/review UI pending |
 | 3. Connect | Map people at the company, coach you towards a referral (talking points only; you do every action) | designed |
 
 ## Setup

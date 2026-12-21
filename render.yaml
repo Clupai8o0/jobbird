@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: jobbird
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    disk:
+      name: jobbird-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "8765"
+      - key: JOBBIRD_PUBLIC_URL
+        sync: false
+      - key: JOBBIRD_ACCESS_TOKEN
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: APIFY_TOKEN
+        sync: false

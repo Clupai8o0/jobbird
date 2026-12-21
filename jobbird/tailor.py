@@ -634,9 +634,12 @@ def to_pdf(html_path: Path, pdf_path: Path) -> bool:
     if not chrome:
         return False
     pdf_path.unlink(missing_ok=True)
+    # Opt in only inside the non-root container for our escaped, locally generated CV HTML.
+    # Remote application browsing uses the separately hosted browser, never this renderer.
+    container_flags = ["--no-sandbox", "--disable-dev-shm-usage"] if os.environ.get("JOBBIRD_PDF_NO_SANDBOX") == "1" else []
     with tempfile.TemporaryDirectory() as profile:  # its own profile, so a running Chrome isn't touched
         try:
-            subprocess.run([chrome, "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+            subprocess.run([chrome, *container_flags, "--headless", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
                             f"--user-data-dir={profile}", "--no-pdf-header-footer", f"--print-to-pdf={pdf_path}",
                             html_path.resolve().as_uri()], capture_output=True, timeout=120, check=False)
         except (subprocess.TimeoutExpired, OSError):

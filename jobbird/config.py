@@ -7,7 +7,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ.get("JOBBIRD_ROOT") or Path(__file__).resolve().parent.parent)
 
 
 def load_dotenv(path: Path) -> None:

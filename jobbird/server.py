@@ -1,16 +1,21 @@
 """Local HTTP API behind the one page: sort suggested jobs yes/no, answer check-ins, make tailored CVs.
 
-For this Mac only. It listens on 127.0.0.1, refuses any other Host header (so a website can't reach it through
+Local by default. It listens on 127.0.0.1, refuses any other Host header (so a website can't reach it through
 DNS rebinding) and refuses writes that aren't JSON from this page (so a website can't post a form to it).
-LLM work (learning, ranking, CVs) runs one task at a time on a background thread; the page polls /api/state."""
+LLM work (learning, ranking, CVs) runs one task at a time on a background thread; the page polls /api/state.
+Cloud mode requires an explicit HTTPS origin and a strong access token for the entire app.
+Application conversations use their own durable, leased worker."""
 
 from __future__ import annotations
 
 import re
+import base64
+import secrets
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
+from urllib.parse import urlsplit
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
@@ -19,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from jobbird import __main__ as cli
-from jobbird import budget, config, tailor, taste
+from jobbird import application_api, application_worker, budget, config, tailor, taste
 from jobbird.store import Store
 
 WEB_DIST = config.ROOT / "web" / "dist"
@@ -72,18 +77,46 @@ def card(row) -> dict:
 
 
 def create_app(cfg: config.Config, port: int = 8765, dev: bool = False, extra_hosts: tuple[str, ...] = (),
-               run: Callable[[Callable[[], None]], object] | None = None) -> FastAPI:
+               run: Callable[[Callable[[], None]], object] | None = None,
+               public_url: str = "", access_token: str = "", application_worker_enabled: bool = True) -> FastAPI:
     """``run(fn)`` runs background work; tests pass one that runs it at once."""
-    app = FastAPI(title="jobbird", docs_url=None, redoc_url=None, openapi_url=None)
+    pool = None
+
+    @asynccontextmanager
+    async def lifespan(app):
+        stop = threading.Event()
+        thread = None
+        if application_worker_enabled:
+            thread = threading.Thread(target=application_worker.work, args=(cfg, stop), daemon=True,
+                                      name="application-worker")
+            thread.start()
+        yield
+        stop.set()
+        if thread:
+            thread.join(timeout=3)
+        if pool:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    app = FastAPI(title="jobbird", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     s = Session()
     cvs_dir = cfg.db_path.parent / "cvs"
     note_lock = threading.Lock()  # the note is read, changed and written by both requests and background work
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}", *extra_hosts}
     origins = {f"http://{h}" for h in hosts}
+    if public_url:
+        parsed = urlsplit(public_url)
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password
+                or parsed.path not in ("", "/") or parsed.query or parsed.fragment or len(access_token) < 32):
+            raise ValueError("Cloud mode requires an HTTPS origin and JOBBIRD_ACCESS_TOKEN of at least 32 characters.")
+        if dev:
+            raise ValueError("Cloud mode cannot enable the Vite development origin.")
+        hosts.add(parsed.netloc)
+        origins.add(f"https://{parsed.netloc}")
     if dev:
         origins |= {f"http://127.0.0.1:{DEV_PORT}", f"http://localhost:{DEV_PORT}"}
     if run is None:
         worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="jobbird")
+        pool = worker
         run = worker.submit
 
     def open_store():
@@ -91,8 +124,21 @@ def create_app(cfg: config.Config, port: int = 8765, dev: bool = False, extra_ho
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
+        if request.url.path == "/healthz" and request.method == "GET":
+            return PlainTextResponse("ok")
         if request.headers.get("host", "") not in hosts:
             return PlainTextResponse("jobbird only answers on this Mac.", 400)
+        if public_url or access_token:
+            try:
+                scheme, encoded = request.headers.get("authorization", "").split(" ", 1)
+                user, password = base64.b64decode(encoded, validate=True).decode().split(":", 1)
+                authorized = scheme.lower() == "basic" and user == "jobbird" and secrets.compare_digest(
+                    password.encode(), access_token.encode())
+            except (ValueError, UnicodeError):
+                authorized = False
+            if not authorized:
+                return PlainTextResponse("Authentication required.", 401,
+                                         headers={"WWW-Authenticate": 'Basic realm="jobbird", charset="UTF-8"'})
         if request.headers.get("sec-fetch-site", "none") not in SAME_SITE:  # browsers send it; a page can't fake it
             return PlainTextResponse("Refused: this came from another website.", 403)
         if request.method not in ("GET", "HEAD"):
@@ -104,6 +150,7 @@ def create_app(cfg: config.Config, port: int = 8765, dev: bool = False, extra_ho
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
         if response.headers.get("content-type", "").startswith("text/html"):
             response.headers["Content-Security-Policy"] = CSP
         return response
@@ -336,6 +383,8 @@ def create_app(cfg: config.Config, port: int = 8765, dev: bool = False, extra_ho
             raise HTTPException(404, "No such file.")
         kind = "application/pdf" if name.endswith(".pdf") else "text/plain; charset=utf-8"
         return FileResponse(path, media_type=kind, content_disposition_type="inline")
+
+    app.include_router(application_api.router(cfg))
 
     if WEB_DIST.is_dir():
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="page")
